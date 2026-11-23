@@ -1,9 +1,30 @@
 <div class="view">
   <div class="loading-note" *ngIf="!draft()">Cargando configuración del parqueadero...</div>
 
+  <!-- Primer ingreso despues del registro: guia de lo que hay que dejar listo antes de operar. -->
+  <section class="welcome-card" *ngIf="welcome()">
+    <div class="welcome-head">
+      <div>
+        <div class="welcome-title">🎉 ¡Bienvenido a SP Parqueaderos!</div>
+        <div class="welcome-sub">Tu parqueadero <b>{{ context.parkingName() }}</b> ya está creado. Antes de registrar vehículos, deja listos estos puntos:</div>
+      </div>
+      <button type="button" class="welcome-x" (click)="dismissWelcome()" aria-label="Cerrar la guía">✕</button>
+    </div>
+    <ol class="welcome-steps">
+      <li><button type="button" (click)="goTo('cfg-datos')"><b>Datos y capacidad</b><span>NIT, teléfono, espacios para carros y motos, tablero de llaves y casilleros de cascos.</span></button></li>
+      <li><button type="button" (click)="goTo('cfg-tarifas')"><b>Tarifas</b><span>Vienen con valores de ejemplo: ajusta primera hora, hora adicional y valor día de cada tipo de vehículo.</span></button></li>
+      <li><button type="button" (click)="goTo('cfg-horario')"><b>Horario de atención</b><span>Días y horas en que abre el parqueadero.</span></button></li>
+      <li *ngIf="isOwner"><button type="button" (click)="goTo('cfg-equipo')"><b>Equipo</b><span>Agrega a tus cajeros o administradores para que entren con su propia cuenta.</span></button></li>
+    </ol>
+    <div class="welcome-actions">
+      <button type="button" class="btn btn-ghost" (click)="dismissWelcome()">Lo haré después</button>
+      <button type="button" class="btn-primary" (click)="finishWelcome()">Listo, ir al Dashboard →</button>
+    </div>
+  </section>
+
   <div class="g2" *ngIf="draft() as config">
     <div>
-      <form class="card mb16" (ngSubmit)="saveBranch()">
+      <form class="card mb16" id="cfg-datos" (ngSubmit)="saveBranch()">
         <div class="card-title">Datos del Establecimiento</div>
         <div style="display:grid;gap:12px">
           <div class="fg"><label class="fl" for="cName">Nombre del parqueadero</label>
@@ -30,7 +51,7 @@
         </div>
       </form>
 
-      <div class="card">
+      <div class="card" id="cfg-tarifas">
         <div class="card-title">Tarifas</div>
         <div class="tbl-wrap">
           <table class="tbl">
@@ -57,9 +78,9 @@
     </div>
 
     <div>
-      <members-card *ngIf="isOwner" [tenantId]="tenantId"></members-card>
+      <members-card id="cfg-equipo" *ngIf="isOwner" [tenantId]="tenantId"></members-card>
 
-      <div class="card mb16">
+      <div class="card mb16" id="cfg-horario">
         <div class="card-title">Horario de Atención</div>
         <div class="hor-row" *ngFor="let day of config.schedules; let i = index" [class.closed]="day.closed">
           <span class="hor-day">{{ dayLabel(day.dayOfWeek) }}</span>

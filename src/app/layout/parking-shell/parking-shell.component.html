@@ -1,11 +1,16 @@
-<div class="app-shell">
-  <parking-sidebar></parking-sidebar>
+<div class="app-shell" [class.menu-open]="menuOpen()">
+  <parking-sidebar [class.open]="menuOpen()"></parking-sidebar>
+  <!-- En tablet y celular el menu se abre encima del contenido; tocar fuera lo cierra. -->
+  <div class="sb-backdrop" *ngIf="menuOpen()" (click)="closeMenu()"></div>
   <div class="main">
     <div class="topbar">
-      <div class="page-title">{{ title() }}</div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-label="Abrir menú">☰</button>
+        <div class="page-title">{{ title() }}</div>
+      </div>
       <div class="topbar-right">
         <div class="topbar-time">{{ clock() }}</div>
-        <button class="btn-primary" routerLink="entrada">↓ Nueva Entrada</button>
+        <button class="btn-primary topbar-cta" routerLink="entrada">↓ <span class="cta-long">Nueva Entrada</span><span class="cta-short">Entrada</span></button>
       </div>
     </div>
     <div class="content">

@@ -43,7 +43,10 @@ export class RegisterPageComponent {
       next: session => {
         this.toast.ok(`Cuenta creada. ¡Bienvenido, ${session.user.fullName.split(' ')[0]}!`, '🎉');
         this.leaving.set(true);
-        window.setTimeout(() => this.router.navigateByUrl(this.auth.homeUrl()), 400);
+        // Parqueadero recien creado: primero a Configuracion para dejar listos tarifas, espacios y horario.
+        const tenant = session.tenants[0];
+        const url = tenant ? `/parking/${tenant.uuid}/config?bienvenida=1` : this.auth.homeUrl();
+        window.setTimeout(() => this.router.navigateByUrl(url), 400);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);

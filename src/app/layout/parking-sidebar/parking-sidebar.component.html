@@ -4,7 +4,7 @@
       <svg viewBox="0 0 22 22" fill="none"><text x="11" y="16" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="900" font-size="16" fill="white">SP</text></svg>
     </div>
     <div>
-      <div class="sb-brand"><span>SP</span> PARQ.</div>
+      <div class="sb-brand"><span>SP</span> PARQUEADEROS</div>
       <div class="sb-sub">GESTIÓN PARQUEADERO</div>
     </div>
   </div>
@@ -44,7 +44,13 @@
         <div class="user-role">{{ role() }} · {{ context.tenant()?.status === 'ACTIVE' || !context.tenant() ? 'Plan activo' : 'Plan inactivo' }}</div>
       </div>
     </div>
-    <a class="sb-logout" routerLink="/cambiar-clave">🔑 Cambiar contraseña</a>
-    <button type="button" class="sb-logout" (click)="logout()" [title]="'Sesión de ' + userName()">⏻ Cerrar sesión · {{ userName() }}</button>
+    <div class="sb-session">Sesión de <strong>{{ userName() }}</strong></div>
+    <a class="sb-link" routerLink="/cambiar-clave">🔑 Cambiar contraseña</a>
+    <button type="button" class="sb-logout-btn" (click)="logout()" [title]="'Cerrar la sesión de ' + userName()">
+      <svg class="sb-logout-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>
+      </svg>
+      Cerrar sesión
+    </button>
   </div>
 </nav>

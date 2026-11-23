@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchConfiguration, PricingRule, Schedule } from '../../../core/models';
@@ -27,6 +27,10 @@ export class ConfigPageComponent {
   /** Solo el propietario gestiona los usuarios del parqueadero. */
   isOwner = inject(AuthService).role(this.tenantId) === 'OWNER';
 
+  private router = inject(Router);
+  /** Guia de bienvenida: solo al llegar desde el registro (?bienvenida=1). */
+  welcome = signal(this.route.snapshot.queryParamMap.get('bienvenida') === '1');
+
   draft = signal<BranchConfiguration | null>(null);
   savingBranch = signal(false);
   savingSchedule = signal(false);
@@ -39,6 +43,22 @@ export class ConfigPageComponent {
       const branch = this.context.branch();
       untracked(() => this.draft.set(branch ? this.clone(branch) : null));
     }, { allowSignalWrites: true });
+  }
+
+  /** Lleva a la seccion de la guia (Datos, Tarifas, Horario o Equipo). */
+  goTo(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Oculta la guia y quita ?bienvenida de la URL para que no vuelva a salir al recargar. */
+  dismissWelcome() {
+    this.welcome.set(false);
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
+
+  finishWelcome() {
+    this.welcome.set(false);
+    this.router.navigate(['../dashboard'], { relativeTo: this.route });
   }
 
   setField<K extends keyof BranchConfiguration>(field: K, value: BranchConfiguration[K]) {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -18,16 +18,27 @@ export class ParkingShellComponent {
   private context = inject(ParkingContextService);
   title = signal('Dashboard');
   clock = signal('—');
+  /** Menu lateral abierto (solo aplica en tablet y celular; en escritorio siempre esta visible). */
+  menuOpen = signal(false);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => this.context.load(params.get('tenantUuid') || ''));
-    this.router.events.pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => this.updateTitle());
+    this.router.events.pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      this.updateTitle();
+      this.closeMenu();
+    });
     this.updateTitle();
     this.updateClock();
     const timer = window.setInterval(() => this.updateClock(), 1000);
     destroyRef.onDestroy(() => window.clearInterval(timer));
   }
+
+  toggleMenu() { this.menuOpen.update(open => !open); }
+  closeMenu() { this.menuOpen.set(false); }
+
+  @HostListener('document:keydown.escape')
+  onEscape() { this.closeMenu(); }
 
   private updateTitle() {
     let snapshot = this.router.routerState.snapshot.root;
