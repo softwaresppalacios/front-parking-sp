@@ -10,7 +10,7 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { TicketPrinterService } from '../../../core/ui/ticket-printer.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, VEHICLE_TYPES, cleanPlate, displayPlate, formatPlate, hhmm, shortDate, tenantHeaders, tenantIdFromRoute, usesCompactSpace, vehicleMeta, whatsappUrl
+  apiErrorMessage, VEHICLE_TYPES, cleanPlate, displayPlate, formatPlate, hhmm, shortDate, tenantHeaders, tenantIdFromRoute, usesCompactSpace, maxHelmetsFor, vehicleMeta, whatsappUrl
 } from '../../../core/utils';
 
 @Component({
@@ -104,7 +104,7 @@ export class EntryPageComponent {
   }
 
   /** Moto: hasta 2 casilleros (uno por casco). Bicicleta: uno. */
-  maxHelmets() { return this.vehicleType === 'MOTORCYCLE' ? 2 : 1; }
+  maxHelmets() { return maxHelmetsFor(this.vehicleType); }
 
   private toggleHelmetLocker(code: string) {
     const selected = this.selectedHelmetLockers;

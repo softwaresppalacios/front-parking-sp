@@ -6,7 +6,7 @@ import { API } from '../../../core/api/api.config';
 import { DashboardSummary, Resource, ResourceBoard, Ticket, TodayCashSummary } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import {
-  dateKey, displayPlate, durationText, estimateAmount, helmetLockersOf, hhmm, minutesBetween, money, tenantHeaders, tenantIdFromRoute, vehicleMeta
+  VEHICLE_TYPES, dateKey, displayPlate, durationText, estimateAmount, helmetLockersOf, hhmm, minutesBetween, money, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
 
 type SlotView = { code: string; state: 'libre' | 'ocupado' | 'reservado'; icon: string; plate: string };
@@ -54,16 +54,23 @@ export class DashboardPageComponent {
   distribution = computed(() => {
     const entries = this.entriesToday();
     const total = Math.max(1, entries.length);
-    const rows = [
+    const base = [
       { type: 'CAR', label: 'Carros', color: 'var(--blue)', fill: 'red' },
       { type: 'MOTORCYCLE', label: 'Motos', color: 'var(--purple)', fill: 'green' },
       { type: 'HEAVY', label: 'Carga pesada', color: 'var(--amber)', fill: 'blue' },
       { type: 'BICYCLE', label: 'Bicicletas', color: 'var(--teal)', fill: 'amber' }
-    ].map(row => {
+    ];
+    // Tipos agregados en Configuracion (o ya eliminados) que tuvieron entradas hoy.
+    const extraColors = [['var(--red)', 'red'], ['var(--green)', 'green'], ['var(--blue)', 'blue'], ['var(--amber)', 'amber']];
+    const extra = [...new Set([...VEHICLE_TYPES, ...entries.map(ticket => ticket.vehicleType)])]
+      .filter(type => !base.some(row => row.type === type))
+      .map((type, i) => ({ type, label: this.context.vehicleName(type), color: extraColors[i % 4][0], fill: extraColors[i % 4][1] }));
+    const rows = [...base, ...extra].map(row => {
       const count = entries.filter(ticket => ticket.vehicleType === row.type).length;
       return { ...row, count, pct: Math.round(count / total * 100) };
     });
-    return rows.filter(row => row.type !== 'BICYCLE' || row.count > 0);
+    // Los basicos que siguen activos siempre se muestran; bicicleta y los agregados solo si tuvieron entradas.
+    return rows.filter(row => row.count > 0 || (['CAR', 'MOTORCYCLE', 'HEAVY'].includes(row.type) && VEHICLE_TYPES.includes(row.type)));
   });
 
   revenueVsYesterday = computed(() => {

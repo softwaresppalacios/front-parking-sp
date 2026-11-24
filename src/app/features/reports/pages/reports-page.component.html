@@ -7,10 +7,7 @@
       <div class="fg"><label class="fl" for="rType">Tipo vehículo</label>
         <select class="fs" id="rType" name="type" [(ngModel)]="form.type">
           <option value="">Todos</option>
-          <option value="CAR">Carros</option>
-          <option value="MOTORCYCLE">Motos</option>
-          <option value="HEAVY">Carga pesada</option>
-          <option value="BICYCLE">Bicicletas</option>
+          <option *ngFor="let type of vehicleTypes" [value]="type">{{ context.vehicleName(type) }}</option>
         </select>
       </div>
       <button class="btn-primary" type="submit" [disabled]="loading()">↗ {{ loading() ? 'Generando...' : 'Generar' }}</button>

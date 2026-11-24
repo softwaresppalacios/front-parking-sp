@@ -9,7 +9,7 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { ToastService } from '../../../core/ui/toast.service';
 import {
   apiErrorMessage, compactMoney, dateKey, displayPlate, downloadCsv, durationText, hhmm, minutesBetween, money, parseDateKey,
-  paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta
+  paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta, VEHICLE_TYPES
 } from '../../../core/utils';
 
 type Filters = { from: string; to: string; type: string };
@@ -125,6 +125,8 @@ export class ReportsPageComponent {
 
   methodMeta = paymentMethodMeta;
   meta = vehicleMeta;
+  /** Tipos activos del parqueadero (incluye los agregados en Configuracion). */
+  vehicleTypes = VEHICLE_TYPES;
   money = money;
   compact = compactMoney;
   hhmm = hhmm;

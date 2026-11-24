@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { API } from '../api/api.config';
 import { BranchConfiguration, MonthlySubscription, PricingCatalog, PricingRule, Tenant } from '../models';
-import { dayKey, daysUntil, sortSchedules, tenantHeaders, vehicleLabel } from '../utils';
+import { dayKey, daysUntil, registerVehicleTypes, sortSchedules, tenantHeaders, vehicleLabel } from '../utils';
 
 /** Datos compartidos del parqueadero abierto: tenant, sede, tarifas y mensualidades. */
 @Injectable({ providedIn: 'root' })
@@ -13,6 +13,8 @@ export class ParkingContextService {
   tenant = signal<Tenant | null>(null);
   branch = signal<BranchConfiguration | null>(null);
   rules = signal<PricingRule[]>([]);
+  /** Cada vez que cambia el catalogo de tarifas se actualizan los tipos de vehiculo de toda la app. */
+  private syncVehicleTypes = effect(() => registerVehicleTypes(this.rules()));
   subscriptions = signal<MonthlySubscription[]>([]);
 
   branchUuid = computed(() => this.branch()?.uuid || this.tenant()?.branches?.[0]?.uuid || '');
@@ -90,6 +92,11 @@ export class ParkingContextService {
     this.rules.update(items => items.some(item => item.vehicleType === rule.vehicleType)
       ? items.map(item => item.vehicleType === rule.vehicleType ? rule : item)
       : [...items, rule]);
+  }
+
+  /** Tipo eliminado en Configuracion: sale del catalogo (el historial conserva su nombre). */
+  removeRule(vehicleType: string) {
+    this.rules.update(items => items.filter(item => item.vehicleType !== vehicleType));
   }
 
   addSubscription(subscription: MonthlySubscription) {

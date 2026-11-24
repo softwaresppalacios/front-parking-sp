@@ -100,6 +100,10 @@ export type PricingRule = {
   rateIncreaseAmount?: number | null;
   lostTicketFee?: number | null;
   active: boolean;
+  /** CAR (espacios de carro y llaves) o MOTORCYCLE (espacios de moto y cascos). */
+  category?: 'CAR' | 'MOTORCYCLE' | string;
+  /** true = tipo agregado por el parqueadero; false = uno de los 4 basicos. */
+  custom?: boolean;
 };
 
 export type PricingCatalog = { rules: PricingRule[] };

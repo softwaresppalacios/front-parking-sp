@@ -52,25 +52,36 @@
       </form>
 
       <div class="card" id="cfg-tarifas">
-        <div class="card-title">Tarifas</div>
+        <div class="card-title" style="justify-content:space-between">
+          <span>Tarifas y tipos de vehículo</span>
+          <button class="btn btn-ghost sm" type="button" (click)="newType()">+ Agregar tipo</button>
+        </div>
         <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>Tipo</th><th>1ª hora</th><th>Hora adicional</th><th>Por minuto</th><th>$/día</th><th></th></tr></thead>
+          <table class="tbl compact">
+            <thead><tr><th>Tipo</th><th>1ª hora</th><th>Adicional</th><th>$/día</th><th></th></tr></thead>
             <tbody>
               <tr *ngFor="let rule of context.rules()">
-                <td><span class="tbadge {{ meta(rule.vehicleType).cls }}">{{ rule.displayName }}</span></td>
+                <td>
+                  <span class="tbadge {{ meta(rule.vehicleType).cls }}">{{ meta(rule.vehicleType).emoji }} {{ rule.displayName }}</span>
+                  <div class="type-cat">{{ categoryLabel(rule) }}</div>
+                </td>
                 <ng-container *ngIf="rule.pricingModel !== 'FLAT'; else flatRow">
                   <td><span class="plate">{{ money(rule.hourlyAmount) }}</span></td>
-                  <td><span class="plate">{{ money(rule.additionalHourAmount ?? rule.hourlyAmount) }}</span></td>
-                  <td style="font-size:11px;color:var(--text3)">{{ minuteText(rule) }}/min</td>
+                  <td><span class="plate">{{ money(rule.additionalHourAmount ?? rule.hourlyAmount) }}</span><div class="type-cat">{{ minuteText(rule) }}/min</div></td>
                 </ng-container>
                 <ng-template #flatRow>
-                  <td colspan="3" style="font-size:11px;color:var(--text3)">Tarifa plana · <span class="plate">{{ money(rule.flatAmount) }}</span></td>
+                  <td colspan="2" style="font-size:11px;color:var(--text3)">Tarifa plana · <span class="plate">{{ money(rule.flatAmount) }}</span></td>
                 </ng-template>
                 <td><span class="plate">{{ rule.dayAmount ? money(rule.dayAmount) : '—' }}</span></td>
-                <td><button class="btn btn-ghost sm" type="button" (click)="editRule(rule)">Editar</button></td>
+                <td class="row-actions">
+                  <button class="btn btn-ghost sm icon-btn" type="button" aria-label="Editar tarifa" [title]="'Editar ' + rule.displayName" (click)="editRule(rule)">✎</button>
+                  <button class="btn btn-ghost sm danger icon-btn" type="button" aria-label="Eliminar tipo de vehículo" [disabled]="deletingType() === rule.vehicleType || context.rules().length <= 1"
+                          [title]="context.rules().length <= 1 ? 'Debe quedar al menos un tipo de vehículo' : 'Eliminar ' + rule.displayName" (click)="deleteType(rule)">
+                    {{ deletingType() === rule.vehicleType ? '…' : '🗑' }}
+                  </button>
+                </td>
               </tr>
-              <tr *ngIf="!context.rules().length"><td colspan="6" class="empty">No se pudieron cargar las tarifas</td></tr>
+              <tr *ngIf="!context.rules().length"><td colspan="5" class="empty">No se pudieron cargar las tarifas</td></tr>
             </tbody>
           </table>
         </div>
@@ -115,10 +126,25 @@
 
 <div class="modal-overlay" *ngIf="editing() as rule" (backdropClick)="editing.set(null)">
   <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveRule()">
-    <div class="modal-title">Editar tarifa — {{ meta(rule.vehicleType).emoji }} {{ rule.displayName }}</div>
+    <div class="modal-title" *ngIf="rule.vehicleType; else newTitle">Editar tarifa — {{ meta(rule.vehicleType).emoji }} {{ rule.displayName }}</div>
+    <ng-template #newTitle><div class="modal-title">Agregar tipo de vehículo</div></ng-template>
     <div style="display:grid;gap:12px">
+      <!-- Categoria: solo al crear o en tipos agregados; los 4 basicos la tienen fija. -->
+      <div class="fg" *ngIf="!rule.vehicleType || rule.custom">
+        <label class="fl">¿Cómo se parquea? <span>*</span></label>
+        <div class="cat-options">
+          <label class="cat-option" [class.selected]="rule.category === 'CAR'">
+            <input type="radio" name="category" value="CAR" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
+            <b>🚙 Como carro</b><span>Usa espacios de carro y el tablero de llaves</span>
+          </label>
+          <label class="cat-option" [class.selected]="rule.category === 'MOTORCYCLE'">
+            <input type="radio" name="category" value="MOTORCYCLE" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
+            <b>🛵 Como moto</b><span>Usa espacios de moto y hasta 2 casilleros de casco</span>
+          </label>
+        </div>
+      </div>
       <div class="form-grid-2">
-        <div class="fg"><label class="fl" for="rName">Nombre visible</label><input class="fi" id="rName" name="displayName" [ngModel]="rule.displayName" (ngModelChange)="patchRule({ displayName: $event })"></div>
+        <div class="fg"><label class="fl" for="rName">{{ rule.vehicleType ? 'Nombre visible' : 'Nombre del tipo' }} <span *ngIf="!rule.vehicleType">*</span></label><input class="fi" id="rName" name="displayName" maxlength="40" [placeholder]="rule.vehicleType ? '' : 'Ej: Camioneta, Patineta eléctrica'" [ngModel]="rule.displayName" (ngModelChange)="patchRule({ displayName: $event })"></div>
         <div class="fg"><label class="fl" for="rModel">Modelo de cobro</label>
           <select class="fs" id="rModel" name="model" [ngModel]="rule.pricingModel" (ngModelChange)="patchRule({ pricingModel: $event })">
             <option value="PROGRESSIVE">Primera hora + horas adicionales</option>
@@ -157,7 +183,7 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="editing.set(null)">Cancelar</button>
-      <button type="submit" class="btn btn-g" [disabled]="savingRule()">✓ {{ savingRule() ? 'Guardando...' : 'Guardar tarifa' }}</button>
+      <button type="submit" class="btn btn-g" [disabled]="savingRule()">✓ {{ savingRule() ? 'Guardando...' : (rule.vehicleType ? 'Guardar tarifa' : 'Agregar tipo') }}</button>
     </div>
   </form>
 </div>

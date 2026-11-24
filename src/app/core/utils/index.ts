@@ -43,18 +43,51 @@ const VEHICLES: Record<string, VehicleMeta> = {
   BICYCLE: { emoji: '🚲', cls: 'bici', short: 'Bici', label: 'Bicicleta' }
 };
 
-export const VEHICLE_TYPES = ['CAR', 'HEAVY', 'MOTORCYCLE', 'BICYCLE'];
+/**
+ * Tipos activos del parqueadero, en orden. Empieza con los 4 basicos y se reemplaza con el catalogo de
+ * pricing-service (registerVehicleTypes). Se modifica en el mismo arreglo para que las pantallas que lo
+ * referencian vean los tipos agregados o eliminados sin recargar.
+ */
+export const VEHICLE_TYPES: string[] = ['CAR', 'HEAVY', 'MOTORCYCLE', 'BICYCLE'];
+
+/** Tipos agregados por el parqueadero (incluye los ya eliminados, para que el historial muestre su nombre). */
+const CUSTOM_VEHICLES: Record<string, VehicleMeta & { category: string }> = {};
+
+/** Carga el catalogo del parqueadero: nombres y categoria (como carro o como moto) de cada tipo. */
+export function registerVehicleTypes(rules: { vehicleType: string; displayName: string; category?: string | null; custom?: boolean }[]) {
+  for (const rule of rules) {
+    if (VEHICLES[rule.vehicleType]) continue;
+    const moto = rule.category === 'MOTORCYCLE';
+    CUSTOM_VEHICLES[rule.vehicleType] = { emoji: moto ? '🛵' : '🚙', cls: moto ? 'moto' : 'carro', short: rule.displayName, label: rule.displayName, category: moto ? 'MOTORCYCLE' : 'CAR' };
+  }
+  if (rules.length) VEHICLE_TYPES.splice(0, VEHICLE_TYPES.length, ...rules.map(rule => rule.vehicleType));
+}
+
+/** CAMIONETA_4X4 -> Camioneta 4x4 (tipos que no estan en el catalogo cargado). */
+function humanizeType(type: string) {
+  const text = (type || '').replace(/_/g, ' ').toLowerCase();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Vehículo';
+}
 
 export function vehicleMeta(type: string): VehicleMeta {
-  return VEHICLES[type] || VEHICLES['CAR'];
+  if (VEHICLES[type]) return VEHICLES[type];
+  if (CUSTOM_VEHICLES[type]) return CUSTOM_VEHICLES[type];
+  const label = humanizeType(type);
+  return { emoji: '🚘', cls: 'carro', short: label, label };
 }
 
 export function vehicleLabel(type: string) {
   return vehicleMeta(type).label;
 }
 
+/** Se parquea en espacios de moto y guarda cascos: moto, bicicleta y los tipos creados "como moto". */
 export function usesCompactSpace(type: string) {
-  return type === 'MOTORCYCLE' || type === 'BICYCLE';
+  return type === 'MOTORCYCLE' || type === 'BICYCLE' || CUSTOM_VEHICLES[type]?.category === 'MOTORCYCLE';
+}
+
+/** Cascos que puede dejar: la bicicleta uno, las motos y los tipos "como moto" hasta dos. */
+export function maxHelmetsFor(type: string) {
+  return type === 'BICYCLE' ? 1 : 2;
 }
 
 export function dayLabel(day: string) {

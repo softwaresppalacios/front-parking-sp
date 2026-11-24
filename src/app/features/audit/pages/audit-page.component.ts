@@ -22,6 +22,8 @@ export const AUDIT_ACTIONS: Record<string, { label: string; cls: string }> = {
   CASH_OPEN: { label: 'Apertura de caja', cls: 'blue' },
   CASH_CLOSE: { label: 'Cierre de caja', cls: 'blue' },
   TARIFF_UPDATE: { label: 'Tarifa modificada', cls: 'amber' },
+  VEHICLE_TYPE_CREATE: { label: 'Tipo de vehículo agregado', cls: 'green' },
+  VEHICLE_TYPE_DELETE: { label: 'Tipo de vehículo eliminado', cls: 'red' },
   BRANCH_UPDATE: { label: 'Configuración de sede', cls: 'amber' },
   MEMBER_ADD: { label: 'Usuario agregado', cls: 'green' },
   MEMBER_UPDATE: { label: 'Usuario modificado', cls: 'amber' },
