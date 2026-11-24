@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, afterNextRender, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
+import { startAppTour, tourAlreadySeen } from '../../core/ui/app-tour';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -18,8 +20,11 @@ export class ParkingShellComponent {
   private context = inject(ParkingContextService);
   title = signal('Dashboard');
   clock = signal('—');
+  private auth = inject(AuthService);
   /** Menu lateral abierto (solo aplica en tablet y celular; en escritorio siempre esta visible). */
   menuOpen = signal(false);
+  /** Recorrido guiado en curso: desactiva la animacion del menu para que driver.js señale bien cada opcion. */
+  touring = signal(false);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -32,6 +37,24 @@ export class ParkingShellComponent {
     this.updateClock();
     const timer = window.setInterval(() => this.updateClock(), 1000);
     destroyRef.onDestroy(() => window.clearInterval(timer));
+
+    // Primera vez que el usuario entra: recorrido guiado cuando la pantalla ya termino de cargar.
+    afterNextRender(() => {
+      if (tourAlreadySeen(this.auth.user()?.uuid)) return;
+      const delay = window.setTimeout(() => this.startTour(), 1200);
+      destroyRef.onDestroy(() => window.clearTimeout(delay));
+    });
+  }
+
+  startTour() {
+    if (this.touring()) return;
+    const mobile = window.matchMedia('(max-width: 900px)').matches;
+    this.touring.set(true);
+    startAppTour({
+      userUuid: this.auth.user()?.uuid,
+      setMenu: open => { if (mobile) this.menuOpen.set(open); },
+      onEnd: () => { this.touring.set(false); this.closeMenu(); }
+    });
   }
 
   toggleMenu() { this.menuOpen.update(open => !open); }

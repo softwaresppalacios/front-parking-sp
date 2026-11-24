@@ -46,6 +46,7 @@
     </div>
     <div class="sb-session">Sesión de <strong>{{ userName() }}</strong></div>
     <a class="sb-link" routerLink="/cambiar-clave">🔑 Cambiar contraseña</a>
+    <button type="button" class="sb-link sb-link-btn" (click)="tour.emit()">🧭 Ver recorrido de la app</button>
     <button type="button" class="sb-logout-btn" (click)="logout()" [title]="'Cerrar la sesión de ' + userName()">
       <svg class="sb-logout-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>

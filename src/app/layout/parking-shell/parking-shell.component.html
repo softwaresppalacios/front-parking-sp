@@ -1,7 +1,7 @@
-<div class="app-shell" [class.menu-open]="menuOpen()">
-  <parking-sidebar [class.open]="menuOpen()"></parking-sidebar>
+<div class="app-shell" [class.menu-open]="menuOpen()" [class.touring]="touring()">
+  <parking-sidebar [class.open]="menuOpen()" (tour)="startTour()"></parking-sidebar>
   <!-- En tablet y celular el menu se abre encima del contenido; tocar fuera lo cierra. -->
-  <div class="sb-backdrop" *ngIf="menuOpen()" (click)="closeMenu()"></div>
+  <div class="sb-backdrop" *ngIf="menuOpen() && !touring()" (click)="closeMenu()"></div>
   <div class="main">
     <div class="topbar">
       <div class="topbar-left">
