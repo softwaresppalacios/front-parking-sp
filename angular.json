@@ -13,6 +13,7 @@
             "outputPath": "dist/sp-parqueaderos-frontend",
             "index": "src/index.html",
             "browser": "src/main.ts",
+            "allowedCommonJsDependencies": ["exceljs"],
             "polyfills": [
               "zone.js"
             ],

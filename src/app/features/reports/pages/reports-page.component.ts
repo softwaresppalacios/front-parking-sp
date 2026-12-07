@@ -8,9 +8,10 @@ import { Report, ReportPayment } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, compactMoney, dateKey, displayPlate, downloadCsv, durationText, hhmm, minutesBetween, money, parseDateKey,
+  apiErrorMessage, compactMoney, dateKey, displayPlate, durationText, hhmm, minutesBetween, money, parseDateKey,
   paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta, VEHICLE_TYPES
 } from '../../../core/utils';
+import { downloadExcel } from '../../../core/utils/excel';
 
 type Filters = { from: string; to: string; type: string };
 
@@ -101,7 +102,7 @@ export class ReportsPageComponent {
   exportCsv() {
     const report = this.report();
     if (!report?.payments.length) { this.toast.err('No hay cobros para exportar en el período'); return; }
-    downloadCsv(`reporte_${report.from}_${report.to}.csv`, [
+    downloadExcel(`reporte_${report.from}_${report.to}`, [
       ['Fecha', 'Hora', 'Concepto', 'Placa', 'Tipo', 'Entrada', 'Salida', 'Tiempo', 'Método', 'Valor', 'Cobró', 'Descripción'],
       ...report.payments.map(row => [
         dateKey(row.paidAt), hhmm(row.paidAt), row.concept === 'MONTHLY' ? 'Mensualidad' : 'Parqueo',
@@ -109,8 +110,9 @@ export class ReportsPageComponent {
         row.checkedInAt ? hhmm(row.checkedInAt) : '', row.checkedOutAt ? hhmm(row.checkedOutAt) : '', this.duration(row),
         paymentMethodMeta(row.method).label, Number(row.amount) || 0, row.registeredByName || '', row.description || ''
       ])
-    ]);
-    this.toast.ok('Reporte exportado a Excel (CSV)', '📊');
+    ], { sheetName: 'Cobros', moneyColumns: ['Valor'] })
+      .then(() => this.toast.ok('Reporte exportado a Excel', '📊'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   rangeLabel() {

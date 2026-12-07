@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, manageGuard, sessionGuard, tenantAccessGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, manageGuard, platformAdminGuard, sessionGuard, tenantAccessGuard } from './core/auth/auth.guards';
 import { ChangePasswordPageComponent } from './features/auth/change-password/change-password-page.component';
 import { LoginPageComponent } from './features/auth/login/login-page.component';
 import { RegisterPageComponent } from './features/auth/register/register-page.component';
@@ -15,6 +15,8 @@ import { AuditPageComponent } from './features/audit/pages/audit-page.component'
 import { TicketHistoryPageComponent } from './features/tickets/pages/ticket-history-page.component';
 import { TenantBoardComponent } from './features/tenant/tenant-board/tenant-board.component';
 import { ParkingShellComponent } from './layout/parking-shell/parking-shell.component';
+import { AdminPageComponent } from './features/admin/pages/admin-page.component';
+import { RechargesPageComponent } from './features/recharges/pages/recharges-page.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -22,6 +24,7 @@ export const routes: Routes = [
   { path: 'registro', component: RegisterPageComponent, canActivate: [guestGuard] },
   { path: 'cambiar-clave', component: ChangePasswordPageComponent, canActivate: [sessionGuard] },
   { path: 'parkings', component: TenantBoardComponent, canActivate: [authGuard] },
+  { path: 'admin', component: AdminPageComponent, canActivate: [platformAdminGuard] },
   {
     path: 'parking/:tenantUuid',
     component: ParkingShellComponent,
@@ -37,6 +40,7 @@ export const routes: Routes = [
       { path: 'reportes', component: ReportsPageComponent, canActivate: [manageGuard], data: { title: 'Reportes' } },
       { path: 'reportes-caja', component: CashReportsPageComponent, canActivate: [manageGuard], data: { title: 'Reportes de Caja' } },
       { path: 'auditoria', component: AuditPageComponent, canActivate: [manageGuard], data: { title: 'Auditoría' } },
+      { path: 'recargas', component: RechargesPageComponent, canActivate: [manageGuard], data: { title: 'Saldo y Recargas' } },
       { path: 'config', component: ConfigPageComponent, canActivate: [manageGuard], data: { title: 'Configuración' } },
       { path: 'config/:section', redirectTo: 'config' }
     ]

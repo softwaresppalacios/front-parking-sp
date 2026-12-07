@@ -1,0 +1,96 @@
+<div class="card loading-note" *ngIf="loading() && !status()">Cargando saldo...</div>
+
+<ng-container *ngIf="status() as s">
+  <section class="rc-balance card mb20" [class.low]="s.lowBalance && !s.suspended" [class.empty]="s.entryCredits === 0 || s.suspended">
+    <div class="rc-balance-main">
+      <div class="stat-label">Saldo disponible</div>
+      <div class="rc-balance-value">{{ s.entryCredits.toLocaleString('es-CO') }} <span>{{ s.entryCredits === 1 ? 'entrada' : 'entradas' }}</span></div>
+      <div class="rc-balance-sub">Alcanza para {{ coverage(s.entryCredits) }}.</div>
+    </div>
+    <div class="rc-balance-rules">
+      <div><span class="rc-rule-icon">🚗</span> Cada vehículo que entra descuenta <strong>1 entrada</strong>, sin importar cuánto tiempo se quede. Su salida va incluida.</div>
+      <div><span class="rc-rule-icon">⭐</span> Cada mes de mensualidad descuenta <strong>{{ entries(s.monthlyCostEntries) }}</strong>. Las entradas de vehículos con mensualidad no descuentan.</div>
+      <div class="rc-usage">Consumo total: {{ entries(s.entriesUsed) }} de vehículos · {{ s.monthlyMonthsCharged.toLocaleString('es-CO') }} {{ s.monthlyMonthsCharged === 1 ? 'mes' : 'meses' }} de mensualidad</div>
+    </div>
+  </section>
+
+  <div class="warn-box mb20" *ngIf="s.suspended">La cuenta de este parqueadero está suspendida. Comunícate con SP Parqueaderos.</div>
+  <div class="warn-box mb20" *ngIf="!s.suspended && s.entryCredits === 0">
+    Te quedaste sin saldo. No se pueden registrar entradas de vehículos ni vender mensualidades hasta que recargues.
+  </div>
+  <div class="warn-box mb20" *ngIf="!s.suspended && s.entryCredits > 0 && s.lowBalance">Tu saldo está bajo. Recarga a tiempo para no frenar la operación.</div>
+
+  <div class="info-box mb20 rc-pending" *ngIf="pending().length">
+    <strong>{{ pending().length === 1 ? 'Tienes 1 recarga' : 'Tienes ' + pending().length + ' recargas' }} esperando confirmación de pago:</strong>
+    <div *ngFor="let m of pending()">{{ m.itemName }} · {{ money(m.amount) }} · solicitada {{ m.createdAt | date:'dd/MM/yy HH:mm' }}</div>
+    <div class="form-hint">Cuando SP Parqueaderos confirme el pago, las entradas se suman a tu saldo automáticamente.</div>
+  </div>
+
+  <div class="g65 mb20 rc-layout">
+    <section class="card">
+      <div class="card-title">Recargar saldo</div>
+      <div class="empty-note" *ngIf="!catalog()?.recharges?.length">No hay recargas disponibles en este momento.</div>
+      <div class="rc-packages">
+        <button type="button" class="rc-package" *ngFor="let r of catalog()?.recharges" (click)="openBuy(r)">
+          <span class="rc-package-entries">{{ r.entries.toLocaleString('es-CO') }}</span>
+          <span class="rc-package-unit">entradas</span>
+          <span class="rc-package-price">{{ money(r.price) }}</span>
+          <span class="rc-package-meta">{{ pricePerEntry(r) }} por entrada</span>
+          <span class="rc-package-name">{{ r.name }}</span>
+          <span class="btn btn-r sm rc-package-cta">Recargar</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <form (ngSubmit)="redeem()">
+        <div class="card-title">Tengo un código</div>
+        <div class="form-hint mb16">Canjea aquí los códigos de entradas gratis. Los códigos de descuento se usan al recargar.</div>
+        <div class="fg mb16">
+          <label class="fl" for="redeemCode">Código</label>
+          <input class="fi rc-code" id="redeemCode" name="redeemCode" [(ngModel)]="redeemCode" maxlength="40" placeholder="BIENVENIDO" autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-g" [disabled]="saving()">Canjear código</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-title">Historial del saldo <span class="card-title-hint">Recargas, códigos y mensualidades</span></div>
+    <div class="empty-note" *ngIf="!movements().length">Aún no hay movimientos.</div>
+    <div class="tbl-wrap" *ngIf="movements().length">
+      <table class="tbl">
+        <thead><tr><th>Fecha</th><th>Movimiento</th><th>Estado</th><th>Entradas</th><th>Saldo</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of movements()">
+            <td class="td-mono">{{ m.createdAt | date:'dd/MM/yy HH:mm' }}</td>
+            <td><strong>{{ typeLabel(m) }}</strong><div class="rc-muted">{{ m.description }}</div></td>
+            <td><span class="chip sm" [class.green]="m.status === 'COMPLETED'" [class.amber]="m.status === 'PENDING'" [class.red]="m.status === 'REJECTED'">{{ statusLabel[m.status] }}</span></td>
+            <td class="td-mono" [class.rc-neg]="(m.entriesDelta || 0) < 0" [class.rc-pos]="(m.entriesDelta || 0) > 0">{{ entriesDelta(m.entriesDelta) || '—' }}</td>
+            <td class="td-mono">{{ m.balanceAfter != null ? m.balanceAfter.toLocaleString('es-CO') : '—' }}</td>
+            <td class="td-mono">{{ m.amount ? money(m.amount) : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>
+
+<div class="modal-overlay" *ngIf="buying() as r" (click)="buying.set(null)">
+  <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="confirmBuy()">
+    <div class="modal-title">Recargar {{ entries(r.entries) }}</div>
+    <div class="modal-box">
+      <div class="rc-buy-price">{{ money(r.price) }}</div>
+      <div class="rc-muted">{{ r.name }} · {{ pricePerEntry(r) }} por entrada</div>
+    </div>
+    <div class="fg mb16">
+      <label class="fl" for="discount">Código de descuento (opcional)</label>
+      <input class="fi rc-code" id="discount" name="discount" [(ngModel)]="discountCode" maxlength="40" autocomplete="off">
+    </div>
+    <div class="info-box">La recarga queda <strong>pendiente de pago</strong>. SP Parqueaderos te confirmará el valor final y la forma de pago; al confirmarse, las entradas se suman a tu saldo.</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" (click)="buying.set(null)">Cancelar</button>
+      <button type="submit" class="btn btn-r" [disabled]="saving()">{{ saving() ? 'Enviando...' : 'Solicitar recarga' }}</button>
+    </div>
+  </form>
+</div>

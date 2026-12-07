@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { DashboardSummary, Resource, ResourceBoard, Ticket, TodayCashSummary } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
-import {
+import { vehicleIdLabel,
   VEHICLE_TYPES, dateKey, displayPlate, durationText, estimateAmount, helmetLockersOf, hhmm, minutesBetween, money, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
 
@@ -105,11 +105,17 @@ export class DashboardPageComponent {
     this.now.set(new Date());
   }
 
+  /** Placa, o "Sin placa · CC ..." para los vehiculos sin placa. */
+  idOf(ticket: Ticket) { return vehicleIdLabel(ticket.plate, ticket.driverDocument); }
+
   openSlot(slot: SlotView) {
     if (slot.state === 'libre') {
       this.router.navigate(['../entrada'], { relativeTo: this.route, queryParams: { slot: slot.code } });
     } else if (slot.plate) {
-      this.router.navigate(['../salida'], { relativeTo: this.route, queryParams: { placa: slot.plate.replace(' ', '') } });
+      // Un vehiculo sin placa (bicicleta...) se abre en la salida buscandolo por la cedula del dueño.
+      const ticket = this.activeTickets().find(item => item.spaceCode === slot.code);
+      const queryParams = ticket && !ticket.plate && ticket.driverDocument ? { cedula: ticket.driverDocument } : { placa: slot.plate.replace(' ', '') };
+      this.router.navigate(['../salida'], { relativeTo: this.route, queryParams });
     }
   }
 

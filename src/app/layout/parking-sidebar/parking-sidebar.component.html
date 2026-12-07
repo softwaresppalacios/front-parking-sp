@@ -12,6 +12,12 @@
     <div class="sb-status-dot"></div>
     <div class="sb-status-txt">{{ context.isOpenNow() ? 'PARQUEADERO ACTIVO' : 'FUERA DE HORARIO' }}</div>
   </div>
+  <ng-container *ngIf="context.balance() as balance">
+    <a class="sb-balance" *ngIf="balance.lowBalance || balance.suspended" [class.empty]="balance.entryCredits === 0 || balance.suspended"
+       [routerLink]="canManage() ? 'recargas' : null" [title]="canManage() ? 'Ver saldo y recargar' : 'Avísale al propietario'">
+      {{ balance.suspended ? '⛔ Cuenta suspendida' : balance.entryCredits === 0 ? '⛽ Sin saldo de entradas' : '⛽ Saldo bajo: ' + balance.entryCredits.toLocaleString('es-CO') + ' entradas' }}
+    </a>
+  </ng-container>
   <div class="sb-section">
     <div class="sb-label">Principal</div>
     <a class="nav-item" routerLink="dashboard" routerLinkActive="active"><span class="nav-icon">⊞</span> <span class="nav-text">Dashboard</span></a>
@@ -34,6 +40,10 @@
   </div>
   <div class="sb-section" *ngIf="canManage()">
     <div class="sb-label">Sistema</div>
+    <a class="nav-item" routerLink="recargas" routerLinkActive="active">
+      <span class="nav-icon">⛽</span> <span class="nav-text">Saldo y Recargas</span>
+      <span class="nav-badge" *ngIf="context.balance()?.lowBalance" [title]="'Saldo: ' + context.balance()?.entryCredits + ' entradas'">!</span>
+    </a>
     <a class="nav-item" routerLink="config" routerLinkActive="active"><span class="nav-icon">⚙</span> <span class="nav-text">Configuración</span></a>
   </div>
   <div class="sb-bottom">
@@ -41,10 +51,11 @@
       <div class="user-av">{{ initials(context.parkingName()) }}</div>
       <div>
         <div class="user-name">{{ context.parkingName() }}</div>
-        <div class="user-role">{{ role() }} · {{ context.tenant()?.status === 'ACTIVE' || !context.tenant() ? 'Plan activo' : 'Plan inactivo' }}</div>
+        <div class="user-role">{{ role() }} · {{ context.tenant()?.status === 'ACTIVE' || !context.tenant() ? 'Activo' : 'Inactivo' }}</div>
       </div>
     </div>
     <div class="sb-session">Sesión de <strong>{{ userName() }}</strong></div>
+    <a class="sb-link" routerLink="/admin" *ngIf="isPlatformAdmin()">🛠 Super administrador</a>
     <a class="sb-link" routerLink="/cambiar-clave">🔑 Cambiar contraseña</a>
     <button type="button" class="sb-link sb-link-btn" (click)="tour.emit()">🧭 Ver recorrido de la app</button>
     <button type="button" class="sb-logout-btn" (click)="logout()" [title]="'Cerrar la sesión de ' + userName()">

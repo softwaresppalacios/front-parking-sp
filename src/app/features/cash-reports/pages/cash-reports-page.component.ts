@@ -7,9 +7,10 @@ import { API } from '../../../core/api/api.config';
 import { CashPayment, CashSession } from '../../../core/models';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, compactMoney, dateKey, displayPlate, downloadCsv, durationText, hhmm, minutesBetween, money, parseDateKey, paymentMethodMeta,
+  apiErrorMessage, compactMoney, dateKey, displayPlate, durationText, hhmm, minutesBetween, money, parseDateKey, paymentMethodMeta,
   shortDate, shortDay, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
+import { downloadExcel } from '../../../core/utils/excel';
 
 type Filters = { from: string; to: string; responsible: string; status: '' | 'OPEN' | 'CLOSED' };
 
@@ -63,7 +64,7 @@ export class CashReportsPageComponent {
 
   exportAll() {
     if (!this.rows().length) { this.toast.err('No hay turnos para exportar'); return; }
-    downloadCsv(`reporte_caja_${this.applied().from}_${this.applied().to}.csv`, [
+    downloadExcel(`reporte_caja_${this.applied().from}_${this.applied().to}`, [
       ['Fecha', 'Día', 'Apertura', 'Abrió', 'Cierre', 'Cerró', 'Vehículos', 'Efectivo', 'En línea', 'Por horas/día', 'Mensualidades', 'Total',
         'Base', 'Efectivo esperado', 'Efectivo contado', 'Diferencia', 'Estado', 'Observaciones'],
       ...this.rows().map(row => [
@@ -71,14 +72,18 @@ export class CashReportsPageComponent {
         row.totals.vehicles, row.totals.cash, row.totals.online, row.totals.parking, row.totals.monthly, row.totals.total,
         row.openingFloat, row.expectedCash, row.countedCash ?? '', row.cashDifference ?? '', this.statusLabel(row), row.notes || ''
       ])
-    ]);
-    this.toast.ok('Excel generado con todos los turnos', '📊');
+    ], {
+      sheetName: 'Turnos de caja',
+      moneyColumns: ['Efectivo', 'En línea', 'Por horas/día', 'Mensualidades', 'Total', 'Base', 'Efectivo esperado', 'Efectivo contado', 'Diferencia']
+    })
+      .then(() => this.toast.ok('Excel generado con todos los turnos', '📊'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   exportDetail() {
     const row = this.selected();
     if (!row) return;
-    downloadCsv(`caja_${this.date(row)}_${hhmm(row.openedAt).replace(/\D/g, '')}.csv`, [
+    downloadExcel(`caja_${this.date(row)}_${hhmm(row.openedAt).replace(/\D/g, '')}`, [
       ['Turno de caja', this.date(row), this.day(row), this.statusLabel(row)],
       ['Abrió', row.openedByName || '', 'Apertura', hhmm(row.openedAt), 'Cerró', row.closedByName || '', 'Cierre', row.closedAt ? hhmm(row.closedAt) : ''],
       ['Total', row.totals.total, 'Efectivo', row.totals.cash, 'En línea', row.totals.online, 'Mensualidades', row.totals.monthly],
@@ -89,10 +94,11 @@ export class CashReportsPageComponent {
       ...(row.payments || []).map((payment, index) => {
         const r = this.paymentRow(payment);
         return [index + 1, r.plate, r.monthly ? 'Mensualidad' : vehicleMeta(r.vehicleType).short, r.entry, r.exit, r.duration,
-          paymentMethodMeta(payment.method).label, payment.onlineReference || '', payment.registeredByName || '', payment.amount];
+          paymentMethodMeta(payment.method).label, payment.onlineReference || '', payment.registeredByName || '', Number(payment.amount) || 0];
       })
-    ]);
-    this.toast.ok(`Excel exportado: turno del ${this.date(row)}`, '📥');
+    ], { sheetName: `Turno ${this.date(row)}`, headerRow: 7, moneyColumns: ['Valor'], moneyAbove: true })
+      .then(() => this.toast.ok(`Excel exportado: turno del ${this.date(row)}`, '📥'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   paymentRow(payment: CashPayment) {

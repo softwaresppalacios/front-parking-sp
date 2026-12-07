@@ -8,10 +8,11 @@ import { Ticket } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import { TicketPrinterService } from '../../../core/ui/ticket-printer.service';
 import { ToastService } from '../../../core/ui/toast.service';
-import {
-  VEHICLE_TYPES, apiErrorMessage, cleanPlate, dateKey, displayPlate, downloadCsv, durationText, helmetLockersOf, hhmm,
+import { vehicleIdLabel,
+  VEHICLE_TYPES, apiErrorMessage, cleanPlate, dateKey, displayPlate, durationText, helmetLockersOf, hhmm,
   minutesBetween, money, paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
+import { downloadExcel } from '../../../core/utils/excel';
 
 type Range = { from: string; to: string };
 type Status = '' | 'INSIDE' | 'OUT';
@@ -54,7 +55,8 @@ export class TicketHistoryPageComponent {
   filtered = computed(() => {
     const plate = cleanPlate(this.plate());
     return this.tickets().filter(ticket =>
-      (!plate || ticket.plate.includes(plate))
+      // El buscador tambien encuentra por cedula a los vehiculos sin placa.
+      (!plate || (ticket.plate || '').includes(plate) || (ticket.driverDocument || '').toUpperCase().includes(plate))
       && (!this.status() || (this.status() === 'INSIDE') === (ticket.status === 'ACTIVE'))
       && (!this.type() || ticket.vehicleType === this.type())
       && (!this.modality() || (this.modality() === 'MONTHLY') === ticket.monthlySubscription));
@@ -143,17 +145,18 @@ export class TicketHistoryPageComponent {
   }
 
   goToExit(ticket: Ticket) {
-    this.router.navigate(['../salida'], { relativeTo: this.route, queryParams: { placa: ticket.plate } });
+    const queryParams = ticket.plate ? { placa: ticket.plate } : { cedula: ticket.driverDocument };
+    this.router.navigate(['../salida'], { relativeTo: this.route, queryParams });
   }
 
   exportCsv() {
     const tickets = this.filtered();
     if (!tickets.length) { this.toast.err('No hay tickets para exportar'); return; }
     const range = this.loadedRange();
-    downloadCsv(`tickets_${range.from}_${range.to}.csv`, [
+    downloadExcel(`tickets_${range.from}_${range.to}`, [
       ['Ticket', 'Placa', 'Tipo', 'Modalidad', 'Fecha entrada', 'Hora entrada', 'Fecha salida', 'Hora salida', 'Tiempo', 'Lugar', 'Llaves', 'Cascos', 'Conductor', 'Cédula', 'Valor', 'Pago', 'Estado'],
       ...tickets.map(ticket => [
-        ticket.code || '', displayPlate(ticket.plate), vehicleMeta(ticket.vehicleType).label,
+        ticket.code || '', ticket.plate ? displayPlate(ticket.plate) : 'Sin placa', vehicleMeta(ticket.vehicleType).label,
         ticket.monthlySubscription ? 'Mensualidad' : 'Por tiempo',
         dateKey(ticket.checkedInAt), hhmm(ticket.checkedInAt),
         ticket.checkedOutAt ? dateKey(ticket.checkedOutAt) : '', ticket.checkedOutAt ? hhmm(ticket.checkedOutAt) : '',
@@ -163,8 +166,9 @@ export class TicketHistoryPageComponent {
         ticket.paymentMethod ? paymentMethodMeta(ticket.paymentMethod).label : '',
         ticket.status === 'ACTIVE' ? 'Adentro' : 'Salió'
       ])
-    ]);
-    this.toast.ok('Historial exportado a Excel (CSV)', '📊');
+    ], { sheetName: 'Tickets', moneyColumns: ['Valor'] })
+      .then(() => this.toast.ok('Historial exportado a Excel', '📊'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   stay(ticket: Ticket) {
@@ -192,6 +196,7 @@ export class TicketHistoryPageComponent {
   shortDate = shortDate;
   dateKey = dateKey;
   plateText = displayPlate;
+  idOf(ticket: Ticket) { return vehicleIdLabel(ticket.plate, ticket.driverDocument); }
   durationText = durationText;
   methodMeta = paymentMethodMeta;
   helmets = helmetLockersOf;

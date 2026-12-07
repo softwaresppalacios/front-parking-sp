@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchConfiguration, PricingRule, Schedule } from '../../../core/models';
@@ -15,7 +15,7 @@ import { MembersCardComponent } from '../components/members-card/members-card.co
 @Component({
   selector: 'config-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MembersCardComponent, BackdropClickDirective],
+  imports: [CommonModule, FormsModule, RouterLink, MembersCardComponent, BackdropClickDirective],
   templateUrl: './config-page.component.html'
 })
 export class ConfigPageComponent {
@@ -109,10 +109,15 @@ export class ConfigPageComponent {
   /** Abre el mismo formulario de tarifa, vacio, para un tipo nuevo (sin vehicleType todavia). */
   newType() {
     this.editing.set({
-      vehicleType: '', displayName: '', category: 'CAR', custom: true, pricingModel: 'PROGRESSIVE',
+      vehicleType: '', displayName: '', category: 'CAR', custom: true, requiresPlate: true, pricingModel: 'PROGRESSIVE',
       hourlyAmount: null, additionalHourAmount: null, flatAmount: null, dayAmount: null, applyDailyCap: false,
       fractionMinutes: 30, lostTicketFee: null, active: true
     });
+  }
+
+  /** Si el tipo tiene placa (dato del catalogo; la bicicleta, por defecto, no). */
+  hasPlate(rule: PricingRule) {
+    return rule.requiresPlate ?? rule.vehicleType !== 'BICYCLE';
   }
 
   categoryLabel(rule: PricingRule) {
@@ -154,6 +159,7 @@ export class ConfigPageComponent {
       this.http.post<PricingRule>(`${API.pricing}/pricing/rules`, {
         displayName: rule.displayName.trim(),
         category: rule.category,
+        requiresPlate: this.hasPlate(rule),
         pricingModel: rule.pricingModel,
         flatAmount: normalizeAmount(rule.flatAmount),
         hourlyAmount: normalizeAmount(rule.hourlyAmount),
@@ -188,7 +194,8 @@ export class ConfigPageComponent {
       rateIncreaseAmount: normalizeAmount(rule.rateIncreaseAmount),
       lostTicketFee: normalizeAmount(rule.lostTicketFee),
       active: rule.active !== false,
-      category: rule.custom ? rule.category : null
+      category: rule.custom ? rule.category : null,
+      requiresPlate: this.hasPlate(rule)
     }, tenantHeaders(this.tenantId)).subscribe({
       next: saved => {
         this.context.setRule(saved);
@@ -222,13 +229,6 @@ export class ConfigPageComponent {
       { minutes: 300, label: '5 h' }
     ];
     return cases.map(item => ({ label: item.label, amount: estimateAmount(rule, item.minutes) }));
-  }
-
-  plan() {
-    const tenant = this.context.tenant();
-    const used = tenant?.branches?.length || 0;
-    const limit = Math.max(1, tenant?.branchLimit || 1);
-    return { name: tenant?.planName || '—', active: tenant?.status === 'ACTIVE', used, limit, pct: Math.min(100, Math.round(used / limit * 100)) };
   }
 
   dayLabel = dayLabel;

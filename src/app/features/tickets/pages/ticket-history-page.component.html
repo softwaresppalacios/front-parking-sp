@@ -73,7 +73,7 @@
           <ng-container *ngFor="let ticket of rows()">
             <tr class="clickable" [class.sel]="selected()?.uuid === ticket.uuid" (click)="select(ticket)">
               <td class="td-mono sm muted" style="white-space:nowrap">{{ shortDate(dateKey(ticket.checkedInAt)) }} {{ hhmm(ticket.checkedInAt) }}</td>
-              <td><span class="plate">{{ plateText(ticket.plate) }}</span></td>
+              <td><span class="plate">{{ idOf(ticket) }}</span></td>
               <td><span class="tbadge {{ meta(ticket.vehicleType).cls }}">{{ meta(ticket.vehicleType).emoji }} {{ meta(ticket.vehicleType).short }}</span></td>
               <td class="td-mono red">{{ ticket.spaceCode || '—' }}</td>
               <td class="td-mono sm">{{ ticket.checkedOutAt ? (dateKey(ticket.checkedOutAt) === dateKey(ticket.checkedInAt) ? hhmm(ticket.checkedOutAt) : shortDate(dateKey(ticket.checkedOutAt)) + ' ' + hhmm(ticket.checkedOutAt)) : '—' }}</td>

@@ -20,6 +20,7 @@ export class ParkingSidebarComponent {
   userName = computed(() => this.auth.user()?.fullName || 'Usuario');
   role = computed(() => roleLabel(this.auth.role(this.context.tenantId())));
   canManage = computed(() => this.auth.canManage(this.context.tenantId()));
+  isPlatformAdmin = this.auth.isPlatformAdmin;
 
   logout() {
     this.auth.logout();

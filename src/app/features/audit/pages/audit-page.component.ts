@@ -6,7 +6,8 @@ import { ActivatedRoute } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuditEntry, AuditPage } from '../../../core/models';
 import { ToastService } from '../../../core/ui/toast.service';
-import { apiErrorMessage, dateKey, downloadCsv, hhmm, shortDate, tenantHeaders, tenantIdFromRoute } from '../../../core/utils';
+import { apiErrorMessage, dateKey, hhmm, shortDate, tenantHeaders, tenantIdFromRoute } from '../../../core/utils';
+import { downloadExcel } from '../../../core/utils/excel';
 
 type Filters = { from: string; to: string; action: string; actor: string; q: string };
 
@@ -84,14 +85,15 @@ export class AuditPageComponent {
   exportCsv() {
     const entries = this.page()?.entries ?? [];
     if (!entries.length) { this.toast.err('No hay registros para exportar'); return; }
-    downloadCsv(`auditoria_${this.form.from}_${this.form.to}.csv`, [
+    downloadExcel(`auditoria_${this.form.from}_${this.form.to}`, [
       ['Fecha', 'Hora', 'Usuario', 'Acción', 'Referencia', 'Detalle', 'Origen'],
       ...entries.map(entry => [
         dateKey(entry.createdAt), hhmm(entry.createdAt), entry.actor || '', this.actionMeta(entry.action).label,
         entry.entityRef || '', entry.details || '', entry.source || ''
       ])
-    ]);
-    this.toast.ok('Auditoría exportada a Excel (CSV)', '📊');
+    ], { sheetName: 'Auditoría' })
+      .then(() => this.toast.ok('Auditoría exportada a Excel', '📊'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   actionMeta(action: string) {

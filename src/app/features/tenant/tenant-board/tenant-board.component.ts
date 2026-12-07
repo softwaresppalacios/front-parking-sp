@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuthService, TenantAccess, roleLabel } from '../../../core/auth/auth.service';
 import { Tenant } from '../../../core/models';
@@ -12,7 +12,7 @@ import { apiErrorMessage } from '../../../core/utils';
 @Component({
   selector: 'tenant-board',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './tenant-board.component.html'
 })
 export class TenantBoardComponent {

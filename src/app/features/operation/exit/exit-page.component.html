@@ -1,19 +1,35 @@
 <div class="view">
   <form class="search-row" (ngSubmit)="find()">
-    <input class="fi search" name="search" placeholder="BUSCAR POR PLACA..." list="activePlates" autocomplete="off"
+    <div class="seg" role="group" aria-label="Buscar por">
+      <button type="button" class="seg-btn" [class.active]="!byDocument()" (click)="setMode(false)">Placa</button>
+      <button type="button" class="seg-btn" [class.active]="byDocument()" (click)="setMode(true)" title="Bicicletas y vehículos sin placa">Cédula</button>
+    </div>
+    <input class="fi search" name="search" [placeholder]="byDocument() ? 'CÉDULA DEL DUEÑO...' : 'BUSCAR POR PLACA...'" list="activePlates" autocomplete="off"
+           [attr.inputmode]="byDocument() ? 'numeric' : null"
            [ngModel]="search" (ngModelChange)="onSearchChange($event)">
     <datalist id="activePlates">
-      <option *ngFor="let ticket of activeTickets()" [value]="plate(ticket.plate)"></option>
+      <option *ngFor="let value of suggestions()" [value]="value"></option>
     </datalist>
     <button class="btn-primary" type="submit" [disabled]="searching()">⌕ {{ searching() ? 'Buscando...' : 'Buscar' }}</button>
-    <button class="btn-secondary" type="button" *ngIf="latestActive() as latest" (click)="useLatest()">Último: {{ latest.plate }}</button>
+    <button class="btn-secondary" type="button" *ngIf="latestActive() as latest" (click)="useLatest()">Último: {{ idOf(latest) }}</button>
   </form>
+
+  <div class="card mb16" *ngIf="matches().length">
+    <div class="card-title">{{ matches().length }} vehículos adentro con esa cédula · elige el que sale</div>
+    <div class="match-list">
+      <button type="button" class="btn btn-ghost match-item" *ngFor="let ticket of matches()" (click)="select(ticket)">
+        {{ meta(ticket.vehicleType).emoji }} <b>{{ context.vehicleName(ticket.vehicleType) }}</b> · {{ idOf(ticket) }}
+        · entró {{ hhmm(ticket.checkedInAt) }}<ng-container *ngIf="ticket.spaceCode"> · Slot {{ ticket.spaceCode }}</ng-container>
+      </button>
+    </div>
+  </div>
 
   <div class="vehicle-found" *ngIf="found() as ticket; else emptyState">
     <div class="g65">
       <div>
         <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap">
-          <div class="found-plate">{{ plate(ticket.plate) }}</div>
+          <div class="found-plate">{{ ticket.plate ? plate(ticket.plate) : 'SIN PLACA' }}</div>
+          <div class="chip" *ngIf="!ticket.plate && ticket.driverDocument">🪪 CC {{ ticket.driverDocument }}</div>
           <div>
             <div class="chip red" style="margin-bottom:4px">{{ meta(ticket.vehicleType).emoji }} {{ context.vehicleName(ticket.vehicleType) }}</div><br>
             <div class="chip blue" *ngIf="ticket.spaceCode">Slot {{ ticket.spaceCode }}</div>
@@ -85,7 +101,7 @@
       </div>
       <div class="ticket">
         <div class="t-header"><div class="t-logo">SP PARQUEADEROS</div><div class="t-park">{{ context.parkingName() }}</div></div>
-        <div class="t-plate">{{ plate(ticket.plate) }}</div>
+        <div class="t-plate">{{ idOf(ticket) }}</div>
         <div class="t-row"><span class="t-key">Entrada</span><span class="t-val">{{ hhmm(ticket.checkedInAt) }}</span></div>
         <div class="t-row"><span class="t-key">Salida</span><span class="t-val">{{ hhmm(now()) }}</span></div>
         <div class="t-row"><span class="t-key">Tiempo</span><span class="t-val">{{ elapsedText() }}</span></div>
@@ -99,8 +115,8 @@
   <ng-template #emptyState>
     <div class="empty-state">
       <div class="icon">⌕</div>
-      <div class="title">Buscar vehículo por placa</div>
-      <div class="text">Ingrese la placa del vehículo que va a salir</div>
+      <div class="title">Buscar vehículo por {{ byDocument() ? 'cédula' : 'placa' }}</div>
+      <div class="text">{{ byDocument() ? 'Ingrese la cédula del dueño (bicicletas y vehículos sin placa)' : 'Ingrese la placa del vehículo que va a salir. Para bicicletas y vehículos sin placa, busque por cédula' }}</div>
       <div class="text" style="margin-top:6px" *ngIf="activeTickets().length">{{ activeTickets().length }} vehículos adentro en este momento</div>
     </div>
   </ng-template>

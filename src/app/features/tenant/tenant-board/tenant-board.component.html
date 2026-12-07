@@ -9,6 +9,7 @@
       </div>
       <div style="display:flex;gap:10px;align-items:center">
         <span class="chip red">{{ auth.tenants().length }} parqueaderos</span>
+        <a class="btn-secondary admin-link" routerLink="/admin" *ngIf="auth.isPlatformAdmin()">🛠 Super administrador</a>
         <button class="btn-secondary" (click)="logout()">Cerrar sesión</button>
       </div>
     </header>
@@ -34,7 +35,7 @@
         <span class="chip" [class.green]="tenant.status === 'ACTIVE'" [class.red]="tenant.status !== 'ACTIVE'">{{ tenant.status === 'ACTIVE' ? '✓ ACTIVO' : tenant.status }}</span>
         <span class="chip blue" style="margin-left:6px">{{ roleLabel(tenant.role) }}</span>
         <div class="tenant-card-name">{{ tenant.name }}</div>
-        <div class="tenant-card-meta">Plan {{ tenant.planName }} · {{ tenant.branchCount }} de {{ tenant.branchLimit }} sedes</div>
+        <div class="tenant-card-meta">{{ tenant.branchCount }} de {{ tenant.branchLimit }} sedes</div>
         <code>{{ tenant.uuid }}</code>
       </button>
     </div>

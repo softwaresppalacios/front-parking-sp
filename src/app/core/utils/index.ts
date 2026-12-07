@@ -54,13 +54,28 @@ export const VEHICLE_TYPES: string[] = ['CAR', 'HEAVY', 'MOTORCYCLE', 'BICYCLE']
 const CUSTOM_VEHICLES: Record<string, VehicleMeta & { category: string }> = {};
 
 /** Carga el catalogo del parqueadero: nombres y categoria (como carro o como moto) de cada tipo. */
-export function registerVehicleTypes(rules: { vehicleType: string; displayName: string; category?: string | null; custom?: boolean }[]) {
+export function registerVehicleTypes(rules: { vehicleType: string; displayName: string; category?: string | null; custom?: boolean; requiresPlate?: boolean | null }[]) {
   for (const rule of rules) {
+    if (rule.requiresPlate !== undefined && rule.requiresPlate !== null) PLATE_REQUIRED[rule.vehicleType] = rule.requiresPlate;
     if (VEHICLES[rule.vehicleType]) continue;
     const moto = rule.category === 'MOTORCYCLE';
     CUSTOM_VEHICLES[rule.vehicleType] = { emoji: moto ? '🛵' : '🚙', cls: moto ? 'moto' : 'carro', short: rule.displayName, label: rule.displayName, category: moto ? 'MOTORCYCLE' : 'CAR' };
   }
   if (rules.length) VEHICLE_TYPES.splice(0, VEHICLE_TYPES.length, ...rules.map(rule => rule.vehicleType));
+}
+
+/** Si cada tipo tiene placa, segun el catalogo cargado. */
+const PLATE_REQUIRED: Record<string, boolean> = {};
+
+/** Si el tipo tiene placa. Los sin placa (por defecto la bicicleta) se registran y se buscan por la cédula del dueño. */
+export function requiresPlate(type: string) {
+  return PLATE_REQUIRED[type] ?? type !== 'BICYCLE';
+}
+
+/** Placa del vehículo, o "Sin placa · CC 123" para los tipos que se identifican por la cédula. */
+export function vehicleIdLabel(plate: string | null | undefined, document?: string | null) {
+  if (plate) return displayPlate(plate);
+  return document ? `Sin placa · CC ${document}` : 'Sin placa';
 }
 
 /** CAMIONETA_4X4 -> Camioneta 4x4 (tipos que no estan en el catalogo cargado). */
@@ -241,24 +256,6 @@ export function whatsappUrl(phone: string | null | undefined, text: string) {
   if (digits.length === 10) digits = `57${digits}`;
   const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(text)}`;
-}
-
-/** Descarga un CSV que Excel abre directamente (separador ; y BOM UTF-8). */
-export function downloadCsv(filename: string, rows: (string | number)[][]) {
-  const escape = (value: string | number) => {
-    const text = String(value ?? '');
-    return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const content = '﻿' + rows.map(row => row.map(escape).join(';')).join('\r\n');
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function readStorage<T>(key: string, fallback: T): T {

@@ -1,0 +1,341 @@
+<main class="tenant-screen admin-screen">
+  <div class="tenant-wrap admin-wrap">
+    <header class="tenant-head">
+      <div>
+        <div class="lg-sub">SUPER ADMINISTRADOR · {{ auth.user()?.email }}</div>
+        <div class="tenant-title">Panel de <span>la plataforma</span></div>
+      </div>
+      <div class="admin-head-actions">
+        <button class="btn-secondary" type="button" (click)="load()" [disabled]="loading()">↻ Actualizar</button>
+        <a class="btn-secondary" routerLink="/parkings">🅿️ <span class="hide-sm">Mis </span>parqueaderos</a>
+        <button class="btn-secondary" type="button" (click)="logout()">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <nav class="tabs admin-tabs" aria-label="Secciones del panel">
+      <button type="button" class="tab" [class.active]="tab() === 'resumen'" (click)="tab.set('resumen')">Resumen <span class="count" *ngIf="pending().length">{{ pending().length }}</span></button>
+      <button type="button" class="tab" [class.active]="tab() === 'parqueaderos'" (click)="tab.set('parqueaderos')">Parqueaderos <span class="count">{{ tenants().length }}</span></button>
+      <button type="button" class="tab" [class.active]="tab() === 'recargas'" (click)="tab.set('recargas')">Recargas <span class="count">{{ recharges().length }}</span></button>
+      <button type="button" class="tab" [class.active]="tab() === 'codigos'" (click)="tab.set('codigos')">Códigos <span class="count">{{ codes().length }}</span></button>
+      <button type="button" class="tab" [class.active]="tab() === 'valores'" (click)="tab.set('valores')">Valores</button>
+    </nav>
+
+    <div class="card loading-note" *ngIf="loading()">Cargando información de la plataforma...</div>
+
+    <ng-container *ngIf="!loading()">
+      <!-- ================= RESUMEN ================= -->
+      <section *ngIf="tab() === 'resumen'">
+        <div class="stats-row admin-stats">
+          <div class="stat-card blue"><div class="stat-label">Parqueaderos</div><div class="stat-value">{{ stats().tenants }}</div><div class="stat-sub">registrados</div></div>
+          <div class="stat-card green"><div class="stat-label">Con saldo</div><div class="stat-value">{{ stats().withBalance }}</div><div class="stat-sub">operando normal</div></div>
+          <div class="stat-card amber"><div class="stat-label">Saldo bajo</div><div class="stat-value">{{ stats().low }}</div><div class="stat-sub">deben recargar pronto</div></div>
+          <div class="stat-card red"><div class="stat-label">Sin saldo</div><div class="stat-value">{{ stats().empty }}</div><div class="stat-sub">agotado o suspendido</div></div>
+        </div>
+        <div class="info-box admin-usage mb20">
+          Consumo total: <strong>{{ entries(stats().entriesUsed) }}</strong> de vehículos y
+          <strong>{{ stats().monthlyMonths.toLocaleString('es-CO') }} {{ stats().monthlyMonths === 1 ? 'mes' : 'meses' }}</strong> de mensualidad.
+          <span *ngIf="settings() as s">Cada mes de mensualidad descuenta {{ entries(s.monthlyCostEntries) }}.</span>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Recargas pendientes de pago <span class="card-title-hint">Confirma cuando recibas el pago</span></div>
+          <div class="empty-state admin-empty" *ngIf="!pending().length">
+            <div class="icon">✅</div>
+            <div class="title">No hay recargas pendientes</div>
+            <div class="text">Cuando un parqueadero pida una recarga aparecerá aquí.</div>
+          </div>
+          <div class="tbl-wrap" *ngIf="pending().length">
+            <table class="tbl">
+              <thead><tr><th>Fecha</th><th>Parqueadero</th><th>Recarga</th><th>Entradas</th><th>Valor</th><th>Solicitó</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let m of pending()">
+                  <td class="td-mono">{{ m.createdAt | date:'dd/MM/yy HH:mm' }}</td>
+                  <td><strong>{{ tenantName(m.tenantId) }}</strong></td>
+                  <td>{{ m.itemName }}<div class="admin-muted" *ngIf="m.discountCode">código {{ m.discountCode }} (-{{ m.discountPercent }}%)</div></td>
+                  <td class="td-mono">{{ entriesDelta(m.entriesDelta) }}</td>
+                  <td class="td-total">
+                    {{ money(m.amount) }}
+                    <div class="admin-strike" *ngIf="m.listPrice != null && m.amount != null && +m.listPrice !== +m.amount">{{ money(m.listPrice) }}</div>
+                  </td>
+                  <td class="admin-muted">{{ m.requestedByName || '—' }}</td>
+                  <td class="row-actions">
+                    <button type="button" class="btn btn-g sm" (click)="openResolve(m, 'approve')">✓ Confirmar pago</button>
+                    <button type="button" class="btn btn-ghost sm danger" (click)="openResolve(m, 'reject')">Rechazar</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PARQUEADEROS ================= -->
+      <section *ngIf="tab() === 'parqueaderos'" class="card">
+        <div class="list-tools">
+          <input class="fi" type="search" placeholder="Buscar por parqueadero, propietario o correo" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Buscar parqueadero">
+          <span class="admin-muted">{{ rows().length }} de {{ tenants().length }}</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Parqueadero</th><th>Propietario</th><th>Estado</th><th>Saldo</th><th>Entradas usadas</th><th>Meses mensualidad</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let row of rows()" class="admin-click" (click)="openDetail(row)">
+                <td>
+                  <strong>{{ row.tenant.name }}</strong>
+                  <div class="admin-muted">{{ row.tenant.branches }} {{ row.tenant.branches === 1 ? 'sede' : 'sedes' }} · {{ row.tenant.members }} {{ row.tenant.members === 1 ? 'usuario' : 'usuarios' }} · desde {{ row.tenant.createdAt | date:'dd/MM/yy' }}</div>
+                </td>
+                <td>
+                  {{ row.tenant.ownerName || '—' }}
+                  <div class="admin-muted">{{ row.tenant.ownerEmail }}</div>
+                </td>
+                <td>
+                  <span class="chip sm" [ngClass]="modeChip(row.account)">{{ modeLabel(row.account) }}</span>
+                  <span class="chip sm amber admin-pending-chip" *ngIf="row.account?.pendingRequests">{{ row.account?.pendingRequests }} por pagar</span>
+                </td>
+                <td class="td-total">{{ row.account ? entries(row.account.entryCredits) : '—' }}</td>
+                <td class="td-mono">{{ (row.account?.entriesUsed ?? 0).toLocaleString('es-CO') }}</td>
+                <td class="td-mono">{{ (row.account?.monthlyMonthsCharged ?? 0).toLocaleString('es-CO') }}</td>
+                <td class="row-actions"><button type="button" class="btn btn-ghost sm">Gestionar →</button></td>
+              </tr>
+              <tr *ngIf="!rows().length"><td colspan="7" class="admin-muted admin-center">No hay parqueaderos que coincidan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= RECARGAS ================= -->
+      <section *ngIf="tab() === 'recargas'" class="card">
+        <div class="list-head">
+          <div class="meta">Lo que paga el parqueadero y cuántas entradas recibe. Cada vehículo que entra descuenta 1 entrada, sin importar cuánto tiempo se quede (su salida va incluida).</div>
+          <button type="button" class="btn-primary" (click)="newRecharge()">+ Nueva recarga</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Recarga</th><th>Entradas</th><th>Precio</th><th>Por entrada</th><th>Orden</th><th>Visible</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let r of recharges()" [class.admin-off]="!r.active">
+                <td><strong>{{ r.name }}</strong><div class="admin-muted">{{ r.description }}</div></td>
+                <td class="td-mono">{{ r.entries.toLocaleString('es-CO') }}</td>
+                <td class="td-total">{{ money(r.price) }}</td>
+                <td class="td-mono">{{ pricePerEntry(r) }}</td>
+                <td class="td-mono">{{ r.sortOrder }}</td>
+                <td><label class="toggle" [title]="r.active ? 'Ocultar' : 'Mostrar'"><input type="checkbox" [checked]="r.active" (change)="toggleRecharge(r)" [disabled]="saving()" [attr.aria-label]="'Visible ' + r.name"><span class="tog-slider"></span></label></td>
+                <td class="row-actions"><button type="button" class="btn btn-ghost sm" (click)="editRecharge(r)">Editar</button></td>
+              </tr>
+              <tr *ngIf="!recharges().length"><td colspan="7" class="admin-muted admin-center">Aún no hay recargas.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= CODIGOS ================= -->
+      <section *ngIf="tab() === 'codigos'" class="card">
+        <div class="list-head">
+          <div class="meta">Descuentos al comprar una recarga, o códigos que regalan entradas. Cada parqueadero puede usar un código una sola vez.</div>
+          <button type="button" class="btn-primary" (click)="newCode()">+ Nuevo código</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Código</th><th>Tipo</th><th>Valor</th><th>Usos</th><th>Vence</th><th>Activo</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let c of codes()" [class.admin-off]="!c.active">
+                <td>
+                  <button type="button" class="admin-code" (click)="copy(c.code)" title="Copiar código">{{ c.code }}</button>
+                  <div class="admin-muted">{{ c.description }}</div>
+                </td>
+                <td><span class="chip sm" [class.blue]="c.kind === 'DISCOUNT_PERCENT'" [class.green]="c.kind === 'ENTRIES'">{{ kindLabel[c.kind] || c.kind }}</span></td>
+                <td class="td-total">{{ codeValue(c) }}</td>
+                <td class="td-mono">{{ c.redemptions }} / {{ c.maxRedemptions ?? '∞' }}</td>
+                <td class="td-mono">{{ c.validUntil ? (c.validUntil | date:'dd/MM/yyyy') : 'Sin fecha' }}</td>
+                <td><label class="toggle"><input type="checkbox" [checked]="c.active" (change)="toggleCode(c)" [disabled]="saving()" [attr.aria-label]="'Activo ' + c.code"><span class="tog-slider"></span></label></td>
+                <td class="row-actions"><button type="button" class="btn btn-ghost sm" (click)="editCode(c)">Editar</button></td>
+              </tr>
+              <tr *ngIf="!codes().length"><td colspan="7" class="admin-muted admin-center">Aún no hay códigos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= VALORES ================= -->
+      <section *ngIf="tab() === 'valores'" class="card admin-settings">
+        <form (ngSubmit)="saveSettings()">
+          <div class="card-title">Valores del modelo de recargas</div>
+          <div class="admin-setting">
+            <div>
+              <label class="fl" for="sMonthly">Valor de la mensualidad</label>
+              <div class="form-hint">Entradas que se descuentan del saldo por cada mes de mensualidad que el parqueadero venda o renueve.</div>
+            </div>
+            <div class="admin-setting-input">
+              <input class="fi" id="sMonthly" name="sMonthly" type="number" min="0" [(ngModel)]="settingsForm.monthlyCostEntries">
+              <span>entradas / mes</span>
+              <div class="form-hint" *ngIf="cheapestEntryPrice() as price">≈ {{ money(price * (settingsForm.monthlyCostEntries || 0)) }} con la recarga más económica</div>
+            </div>
+          </div>
+          <div class="admin-setting">
+            <div>
+              <label class="fl" for="sWelcome">Entradas de bienvenida</label>
+              <div class="form-hint">Saldo de regalo con el que arranca un parqueadero nuevo (0 = sin regalo).</div>
+            </div>
+            <div class="admin-setting-input">
+              <input class="fi" id="sWelcome" name="sWelcome" type="number" min="0" [(ngModel)]="settingsForm.welcomeEntries">
+              <span>entradas</span>
+            </div>
+          </div>
+          <div class="admin-setting">
+            <div>
+              <label class="fl" for="sLow">Aviso de saldo bajo</label>
+              <div class="form-hint">Con este saldo o menos se le avisa al parqueadero que debe recargar.</div>
+            </div>
+            <div class="admin-setting-input">
+              <input class="fi" id="sLow" name="sLow" type="number" min="0" [(ngModel)]="settingsForm.lowBalanceThreshold">
+              <span>entradas</span>
+            </div>
+          </div>
+          <div class="info-box admin-gap">Sin saldo suficiente no se registran entradas de vehículos ni se venden o renuevan mensualidades.</div>
+          <div class="admin-actions admin-gap">
+            <span class="admin-muted" *ngIf="settings()?.updatedAt">Última modificación {{ settings()!.updatedAt | date:'dd/MM/yy HH:mm' }} · {{ settings()!.updatedBy }}</span>
+            <button type="submit" class="btn btn-r" [disabled]="saving()">Guardar valores</button>
+          </div>
+        </form>
+      </section>
+    </ng-container>
+  </div>
+
+  <!-- ================= MODAL: confirmar / rechazar ================= -->
+  <div class="modal-overlay" *ngIf="resolving() as r" (click)="resolving.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="confirmResolve()">
+      <div class="modal-title">{{ r.action === 'approve' ? 'Confirmar pago' : 'Rechazar recarga' }}</div>
+      <div class="modal-box">
+        <div><strong>{{ tenantName(r.movement.tenantId) }}</strong> · {{ r.movement.itemName }}</div>
+        <div class="admin-muted">{{ movementDetail(r.movement) }}</div>
+        <div class="admin-big">{{ money(r.movement.amount) }}</div>
+      </div>
+      <div class="fg mb16" *ngIf="r.action === 'approve'">
+        <label class="fl" for="payRef">Referencia del pago</label>
+        <input class="fi" id="payRef" name="payRef" [(ngModel)]="r.paymentReference" placeholder="Nequi 123456, transferencia..." maxlength="80">
+      </div>
+      <div class="fg">
+        <label class="fl" for="resNote">Nota {{ r.action === 'reject' ? '(motivo)' : '' }}</label>
+        <input class="fi" id="resNote" name="resNote" [(ngModel)]="r.note" maxlength="200">
+      </div>
+      <div class="warn-box admin-gap" *ngIf="r.action === 'approve'">Al confirmar se suman de inmediato {{ entries(r.movement.entriesDelta) }} al saldo del parqueadero.</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="resolving.set(null)">Cancelar</button>
+        <button type="submit" class="btn" [class.btn-g]="r.action === 'approve'" [class.btn-r]="r.action === 'reject'" [disabled]="saving()">{{ r.action === 'approve' ? '✓ Confirmar pago' : 'Rechazar' }}</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= MODAL: recarga ================= -->
+  <div class="modal-overlay" *ngIf="rechargeForm() as f" (click)="rechargeForm.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveRecharge()">
+      <div class="modal-title">{{ f.uuid ? 'Editar recarga' : 'Nueva recarga' }}</div>
+      <div class="fg mb16"><label class="fl" for="rName">Nombre <span>*</span></label><input class="fi" id="rName" name="rName" [(ngModel)]="f.name" maxlength="60" placeholder="Recarga 500 entradas"></div>
+      <div class="fg mb16"><label class="fl" for="rDesc">Descripción</label><input class="fi" id="rDesc" name="rDesc" [(ngModel)]="f.description" maxlength="300"></div>
+      <div class="form-grid-3 mb16">
+        <div class="fg"><label class="fl" for="rPrice">Valor a pagar <span>*</span></label><input class="fi" id="rPrice" name="rPrice" type="number" min="0" step="1000" [(ngModel)]="f.price"></div>
+        <div class="fg"><label class="fl" for="rEntries">Entradas que da <span>*</span></label><input class="fi" id="rEntries" name="rEntries" type="number" min="1" [(ngModel)]="f.entries"></div>
+        <div class="fg"><label class="fl" for="rOrder">Orden</label><input class="fi" id="rOrder" name="rOrder" type="number" [(ngModel)]="f.sortOrder" placeholder="Auto"></div>
+      </div>
+      <div class="form-hint mb16" *ngIf="f.entries && f.price != null">{{ pricePerEntry(f) }} por entrada</div>
+      <label class="toggle-row"><span>Visible para los parqueaderos</span><span class="toggle"><input type="checkbox" name="rActive" [(ngModel)]="f.active"><span class="tog-slider"></span></span></label>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="rechargeForm.set(null)">Cancelar</button>
+        <button type="submit" class="btn btn-r" [disabled]="saving()">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= MODAL: codigo ================= -->
+  <div class="modal-overlay" *ngIf="codeForm() as f" (click)="codeForm.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveCode()">
+      <div class="modal-title">{{ f.uuid ? 'Editar código' : 'Nuevo código' }}</div>
+      <div class="form-grid-2 mb16">
+        <div class="fg"><label class="fl" for="cCode">Código <span>*</span></label><input class="fi admin-upper" id="cCode" name="cCode" [(ngModel)]="f.code" maxlength="40" placeholder="BIENVENIDO20"></div>
+        <div class="fg">
+          <label class="fl" for="cKind">Tipo <span>*</span></label>
+          <select class="fi" id="cKind" name="cKind" [(ngModel)]="f.kind">
+            <option *ngFor="let k of kinds" [value]="k">{{ kindLabel[k] }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-hint mb16">{{ codeHint(f.kind) }}</div>
+      <div class="form-grid-3 mb16">
+        <div class="fg"><label class="fl" for="cValue">{{ f.kind === 'DISCOUNT_PERCENT' ? '% descuento' : 'Entradas' }} <span>*</span></label><input class="fi" id="cValue" name="cValue" type="number" min="1" [max]="f.kind === 'DISCOUNT_PERCENT' ? 100 : null" [(ngModel)]="f.value"></div>
+        <div class="fg"><label class="fl" for="cMax">Usos máximos</label><input class="fi" id="cMax" name="cMax" type="number" min="1" [(ngModel)]="f.maxRedemptions" placeholder="Ilimitado"></div>
+        <div class="fg"><label class="fl" for="cUntil">Válido hasta</label><input class="fi" id="cUntil" name="cUntil" type="date" [(ngModel)]="f.validUntil"></div>
+      </div>
+      <div class="fg mb16"><label class="fl" for="cDesc">Descripción interna</label><input class="fi" id="cDesc" name="cDesc" [(ngModel)]="f.description" maxlength="200" placeholder="Promoción feria, convenio..."></div>
+      <label class="toggle-row"><span>Código activo</span><span class="toggle"><input type="checkbox" name="cActive" [(ngModel)]="f.active"><span class="tog-slider"></span></span></label>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="codeForm.set(null)">Cancelar</button>
+        <button type="submit" class="btn btn-r" [disabled]="saving()">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= MODAL: gestionar parqueadero ================= -->
+  <div class="modal-overlay" *ngIf="detail() as d" (click)="closeDetail()">
+    <div class="modal admin-detail" (click)="$event.stopPropagation()" role="dialog" [attr.aria-label]="'Saldo de ' + d.tenant.name">
+      <div class="modal-title">{{ d.tenant.name }}</div>
+      <div class="modal-box admin-detail-head">
+        <div class="admin-detail-balance">
+          <span class="admin-big">{{ entries(d.account?.entryCredits ?? 0) }}</span>
+          <span class="chip sm" [ngClass]="modeChip(d.account)">{{ modeLabel(d.account) }}</span>
+        </div>
+        <div class="admin-muted">Propietario: {{ d.tenant.ownerName || '—' }} · {{ d.tenant.ownerEmail || 'sin correo' }}<span *ngIf="d.tenant.ownerPhone"> · {{ d.tenant.ownerPhone }}</span></div>
+        <div class="admin-muted">Consumo: {{ entries(d.account?.entriesUsed ?? 0) }} de vehículos · {{ d.account?.monthlyMonthsCharged ?? 0 }} meses de mensualidad</div>
+        <div class="form-hint" *ngIf="!d.account">Aún no ha entrado a la app desde que existe el modelo de recargas: recibe sus entradas de bienvenida al entrar o al guardar/asignar algo aquí.</div>
+      </div>
+
+      <form *ngIf="accountForm() as f" (ngSubmit)="saveAccount()">
+        <div class="card-title">Ajustar cuenta</div>
+        <div class="fg mb16"><label class="fl" for="aCredits">Saldo de entradas</label><input class="fi" id="aCredits" name="aCredits" type="number" min="0" [(ngModel)]="f.entryCredits"></div>
+        <div class="fg mb16"><label class="fl" for="aNotes">Notas internas</label><input class="fi" id="aNotes" name="aNotes" [(ngModel)]="f.adminNotes" maxlength="300" placeholder="Acuerdos, forma de pago, contacto..."></div>
+        <label class="toggle-row mb16"><span>Suspender (bloquea entradas y mensualidades aunque tenga saldo)</span><span class="toggle"><input type="checkbox" name="aSuspended" [(ngModel)]="f.suspended"><span class="tog-slider admin-danger-slider"></span></span></label>
+        <div class="admin-actions"><button type="submit" class="btn btn-r sm" [disabled]="saving()">Guardar ajustes</button></div>
+      </form>
+
+      <div class="divider admin-divider"></div>
+      <form (ngSubmit)="sendGrant()">
+        <div class="card-title">Asignar recarga sin pago <span class="card-title-hint">Cortesía, convenio, pago por fuera...</span></div>
+        <div class="form-grid-2 mb16">
+          <div class="fg">
+            <label class="fl" for="gItem">Recarga</label>
+            <select class="fi" id="gItem" name="gItem" [(ngModel)]="grant.rechargeUuid">
+              <option value="">Elegir...</option>
+              <option *ngFor="let r of recharges()" [value]="r.uuid">{{ r.name }} ({{ entries(r.entries) }})</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl" for="gNote">Nota</label><input class="fi" id="gNote" name="gNote" [(ngModel)]="grant.note" maxlength="200"></div>
+        </div>
+        <div class="admin-actions"><button type="submit" class="btn btn-g sm" [disabled]="saving()">+ Asignar</button></div>
+      </form>
+
+      <div class="divider admin-divider"></div>
+      <div class="card-title">Historial <span class="card-title-hint">Sin el detalle de cada entrada de vehículo</span></div>
+      <div class="admin-muted" *ngIf="!detailMovements().length">Sin movimientos.</div>
+      <div class="admin-history" *ngFor="let m of detailMovements()">
+        <div class="admin-history-main">
+          <strong>{{ m.itemName || typeLabel(m) }}</strong>
+          <span class="chip sm" [class.green]="m.status === 'COMPLETED'" [class.amber]="m.status === 'PENDING'" [class.red]="m.status === 'REJECTED'">{{ statusLabel[m.status] }}</span>
+          <span class="admin-history-amount" [class.admin-neg]="(m.entriesDelta || 0) < 0">{{ entriesDelta(m.entriesDelta) }}</span>
+        </div>
+        <div class="admin-muted">
+          {{ m.createdAt | date:'dd/MM/yy HH:mm' }} · {{ m.description || typeLabel(m) }}
+          <span *ngIf="m.amount"> · {{ money(m.amount) }}</span>
+          <span *ngIf="m.paymentReference"> · Ref. {{ m.paymentReference }}</span>
+          <span *ngIf="m.balanceAfter != null"> · saldo {{ m.balanceAfter.toLocaleString('es-CO') }}</span>
+        </div>
+        <div class="row-actions admin-history-actions" *ngIf="m.status === 'PENDING'">
+          <button type="button" class="btn btn-g sm" (click)="openResolve(m, 'approve')">✓ Confirmar pago</button>
+          <button type="button" class="btn btn-ghost sm danger" (click)="openResolve(m, 'reject')">Rechazar</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="closeDetail()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</main>

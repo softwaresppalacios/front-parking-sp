@@ -64,6 +64,7 @@
                 <td>
                   <span class="tbadge {{ meta(rule.vehicleType).cls }}">{{ meta(rule.vehicleType).emoji }} {{ rule.displayName }}</span>
                   <div class="type-cat">{{ categoryLabel(rule) }}</div>
+                  <div class="type-cat" *ngIf="!hasPlate(rule)">Sin placa · se busca por cédula</div>
                 </td>
                 <ng-container *ngIf="rule.pricingModel !== 'FLAT'; else flatRow">
                   <td><span class="plate">{{ money(rule.hourlyAmount) }}</span></td>
@@ -110,15 +111,16 @@
 
       <div class="card">
         <div class="card-title">Suscripción SP Parqueaderos</div>
-        <div class="sub-box" [class.off]="!plan().active">
+        <div class="sub-box" [class.off]="!context.balance() || context.balance()!.entryCredits === 0 || context.balance()!.suspended" *ngIf="context.balance() as b; else balanceLoading">
           <div class="sub-head">
-            <div><div class="sub-name">Plan {{ plan().name }}</div><div class="sub-meta">{{ context.tenant()?.name }}</div></div>
-            <span class="chip" [class.green]="plan().active" [class.red]="!plan().active">{{ plan().active ? '✓ ACTIVA' : 'INACTIVA' }}</span>
+            <div><div class="sub-name">Saldo de entradas</div><div class="sub-meta">{{ context.tenant()?.name }}</div></div>
+            <span class="chip" [class.green]="!b.lowBalance && !b.suspended" [class.amber]="b.lowBalance && b.entryCredits > 0 && !b.suspended" [class.red]="b.entryCredits === 0 || b.suspended">{{ b.suspended ? 'SUSPENDIDA' : b.entryCredits === 0 ? 'SIN SALDO' : b.lowBalance ? 'SALDO BAJO' : '✓ ACTIVA' }}</span>
           </div>
-          <div class="sub-figure">{{ plan().used }}<small> / {{ plan().limit }} sedes</small></div>
-          <div class="pbar" style="margin-top:10px"><div class="pfill green" [style.width.%]="plan().pct"></div></div>
-          <div class="sub-meta" style="margin-top:4px">{{ plan().limit - plan().used }} sedes disponibles en tu plan</div>
+          <div class="sub-figure">{{ b.entryCredits.toLocaleString('es-CO') }}<small> entradas</small></div>
+          <div class="sub-meta" style="margin-top:4px">Cada vehículo que entra descuenta 1 entrada · cada mes de mensualidad descuenta {{ b.monthlyCostEntries }}</div>
+          <a class="btn btn-r sm" style="display:inline-block;margin-top:12px;text-decoration:none" routerLink="../recargas">⛽ Recargar saldo</a>
         </div>
+        <ng-template #balanceLoading><div class="sub-meta">Cargando saldo...</div></ng-template>
       </div>
     </div>
   </div>
@@ -140,6 +142,19 @@
           <label class="cat-option" [class.selected]="rule.category === 'MOTORCYCLE'">
             <input type="radio" name="category" value="MOTORCYCLE" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
             <b>🛵 Como moto</b><span>Usa espacios de moto y hasta 2 casilleros de casco</span>
+          </label>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">¿Tiene placa? <span>*</span></label>
+        <div class="cat-options">
+          <label class="cat-option" [class.selected]="hasPlate(rule)">
+            <input type="radio" name="requiresPlate" [value]="true" [ngModel]="hasPlate(rule)" (ngModelChange)="patchRule({ requiresPlate: true })">
+            <b>🔢 Con placa</b><span>Se registra y se busca por la placa</span>
+          </label>
+          <label class="cat-option" [class.selected]="!hasPlate(rule)">
+            <input type="radio" name="requiresPlate" [value]="false" [ngModel]="hasPlate(rule)" (ngModelChange)="patchRule({ requiresPlate: false })">
+            <b>🪪 Sin placa</b><span>Se registra con la cédula del dueño y se busca por ella</span>
           </label>
         </div>
       </div>

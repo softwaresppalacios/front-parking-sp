@@ -100,7 +100,7 @@
         <thead><tr><th>Placa</th><th>Tipo</th><th>Entrada</th><th>Slot</th><th>Llave/Cas.</th><th>Estado</th><th>Tiempo</th><th>Valor</th></tr></thead>
         <tbody>
           <tr *ngFor="let ticket of recentTickets()">
-            <td><span class="plate">{{ plate(ticket.plate) }}</span></td>
+            <td><span class="plate">{{ idOf(ticket) }}</span></td>
             <td><span class="tbadge {{ meta(ticket.vehicleType).cls }}">{{ meta(ticket.vehicleType).emoji }} {{ meta(ticket.vehicleType).short }}</span></td>
             <td class="td-mono">{{ hhmm(ticket.checkedInAt) }}</td>
             <td class="td-mono red">{{ ticket.spaceCode || '—' }}</td>

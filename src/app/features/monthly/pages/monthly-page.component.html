@@ -29,7 +29,7 @@
             <span class="red">{{ money(item.amount) }}/mes</span>
           </div>
           <div class="cli-plates">
-            <span class="plate">{{ plate(item.plate) }}</span>
+            <span class="plate">{{ idOf(item) }}</span>
             <span class="due" *ngIf="statusOf(item) !== 'CANCELLED'">{{ statusOf(item) === 'EXPIRED' ? 'Venció' : 'Vence' }}: {{ shortDate(item.expiresAt) }}</span>
             <span class="due" *ngIf="statusOf(item) === 'CANCELLED'">Cancelada {{ item.cancelledAt ? shortDate(item.cancelledAt) : '' }}</span>
           </div>
@@ -84,7 +84,7 @@
         <div style="display:flex;flex-direction:column;gap:8px">
           <div class="due-card" *ngFor="let item of expiring()" [class.exp]="days(item) <= 3">
             <div class="due-name">{{ item.customerName }}</div>
-            <div class="due-meta">{{ plate(item.plate) }} · Vence {{ shortDate(item.expiresAt) }} · {{ days(item) }} {{ days(item) === 1 ? 'día' : 'días' }}{{ item.reminderSentAt ? ' · ✓ recordado' : '' }}</div>
+            <div class="due-meta">{{ idOf(item) }} · Vence {{ shortDate(item.expiresAt) }} · {{ days(item) }} {{ days(item) === 1 ? 'día' : 'días' }}{{ item.reminderSentAt ? ' · ✓ recordado' : '' }}</div>
             <div style="display:flex;gap:6px">
               <button class="btn btn-g btn-wa" (click)="openRenew(item)">↻ Renovar</button>
               <button class="btn btn-ghost btn-wa" (click)="remind(item)" [disabled]="!item.customerPhone || reminding() === item.uuid">📲 Recordar</button>
@@ -105,7 +105,7 @@
     <div style="display:grid;gap:12px">
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="nName">Nombre <span>*</span></label><input class="fi" id="nName" name="name" placeholder="Nombre completo" [(ngModel)]="form.customerName"></div>
-        <div class="fg"><label class="fl" for="nDoc">Cédula</label><input class="fi" id="nDoc" name="doc" placeholder="12345678" [(ngModel)]="form.customerDocument"></div>
+        <div class="fg"><label class="fl" for="nDoc">Cédula <span *ngIf="!hasPlate(form.vehicleType)">*</span></label><input class="fi" id="nDoc" name="doc" placeholder="12345678" [(ngModel)]="form.customerDocument"></div>
       </div>
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="nPhone">Celular <span>*</span></label><input class="fi" id="nPhone" name="phone" placeholder="310 000 0000" inputmode="tel" [(ngModel)]="form.customerPhone"></div>
@@ -116,7 +116,8 @@
       <div class="fg" *ngIf="form.paymentMethod === 'ONLINE'"><label class="fl" for="mRef">Referencia del pago <span style="text-transform:none;letter-spacing:0">(opcional)</span></label>
         <input class="fi" id="mRef" name="onlineReference" maxlength="80" placeholder="Nequi, Daviplata, transferencia..." [(ngModel)]="form.onlineReference"></div>
       <div class="form-grid-2">
-        <div class="fg"><label class="fl" for="nPlate">Placa <span>*</span></label><input class="fi" id="nPlate" name="plate" placeholder="ABC 123" style="text-transform:uppercase" maxlength="8" [ngModel]="form.plate" (ngModelChange)="onPlateChange($event)"></div>
+        <div class="fg" *ngIf="hasPlate(form.vehicleType); else nNoPlate"><label class="fl" for="nPlate">Placa <span>*</span></label><input class="fi" id="nPlate" name="plate" placeholder="ABC 123" style="text-transform:uppercase" maxlength="8" [ngModel]="form.plate" (ngModelChange)="onPlateChange($event)"></div>
+        <ng-template #nNoPlate><div class="fg"><label class="fl">Placa</label><div class="form-hint">Este tipo no tiene placa: la mensualidad se reconoce en la entrada por la cédula del cliente.</div></div></ng-template>
         <div class="fg"><label class="fl" for="nType">Tipo <span>*</span></label>
           <select class="fs" id="nType" name="type" [ngModel]="form.vehicleType" (ngModelChange)="onTypeChange($event)">
             <option *ngFor="let type of vehicleTypes" [value]="type">{{ typeOption(type) }}</option>
@@ -129,6 +130,7 @@
           <select class="fs" id="nMonths" name="months" [(ngModel)]="form.months"><option *ngFor="let m of durations" [ngValue]="m">{{ m }} {{ m === 1 ? 'mes' : 'meses' }}</option></select>
         </div>
       </div>
+      <div class="mb16" [class.form-hint]="!lacksBalance(form.months)" [class.warn-box]="lacksBalance(form.months)" *ngIf="balanceHint(form.months) as hint">{{ hint }}</div>
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="nStart">Fecha inicio</label><input type="date" class="fi" id="nStart" name="start" [min]="today()" [(ngModel)]="form.startsAt"></div>
         <div class="fg"><label class="fl" for="nEnd">Fecha fin</label><input type="date" class="fi" id="nEnd" name="end" [value]="endDate()" disabled></div>
@@ -136,7 +138,7 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="closeModal()">Cancelar</button>
-      <button type="submit" class="btn btn-g" [disabled]="saving()">✓ {{ saving() ? 'Guardando...' : 'Guardar Mensualidad' }}</button>
+      <button type="submit" class="btn btn-g" [disabled]="saving() || lacksBalance(form.months)">✓ {{ saving() ? 'Guardando...' : 'Guardar Mensualidad' }}</button>
     </div>
   </form>
 </div>
@@ -144,15 +146,16 @@
 <!-- Editar -->
 <div class="modal-overlay" *ngIf="modal() === 'edit' && selected() as item" (backdropClick)="closeModal()">
   <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveEdit()">
-    <div class="modal-title">Editar mensualidad — {{ plate(item.plate) }}</div>
+    <div class="modal-title">Editar mensualidad — {{ idOf(item) }}</div>
     <div style="display:grid;gap:12px">
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="eName">Nombre <span>*</span></label><input class="fi" id="eName" name="name" [(ngModel)]="editForm.customerName"></div>
-        <div class="fg"><label class="fl" for="eDoc">Cédula</label><input class="fi" id="eDoc" name="doc" [(ngModel)]="editForm.customerDocument"></div>
+        <div class="fg"><label class="fl" for="eDoc">Cédula <span *ngIf="!editHasPlate()">*</span></label><input class="fi" id="eDoc" name="doc" [(ngModel)]="editForm.customerDocument"></div>
       </div>
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="ePhone">Celular</label><input class="fi" id="ePhone" name="phone" inputmode="tel" [(ngModel)]="editForm.customerPhone"></div>
-        <div class="fg"><label class="fl" for="ePlate">Placa <span>*</span></label><input class="fi" id="ePlate" name="plate" style="text-transform:uppercase" maxlength="8" [ngModel]="editForm.plate" (ngModelChange)="onEditPlateChange($event)"></div>
+        <div class="fg" *ngIf="editHasPlate(); else eNoPlate"><label class="fl" for="ePlate">Placa <span>*</span></label><input class="fi" id="ePlate" name="plate" style="text-transform:uppercase" maxlength="8" [ngModel]="editForm.plate" (ngModelChange)="onEditPlateChange($event)"></div>
+        <ng-template #eNoPlate><div class="fg"><label class="fl">Placa</label><div class="form-hint">Sin placa: se identifica por la cédula.</div></div></ng-template>
       </div>
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="eType">Tipo <span>*</span></label>
@@ -174,7 +177,7 @@
 <!-- Renovar -->
 <div class="modal-overlay" *ngIf="modal() === 'renew' && selected() as item" (backdropClick)="closeModal()">
   <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveRenew()">
-    <div class="modal-title">Renovar mensualidad — {{ plate(item.plate) }}</div>
+    <div class="modal-title">Renovar mensualidad — {{ idOf(item) }}</div>
     <div style="display:grid;gap:12px">
       <div class="form-hint">{{ item.customerName }} · {{ meta(item.vehicleType).emoji }} {{ meta(item.vehicleType).short }} · {{ money(item.amount) }}/mes</div>
       <div class="form-grid-2">
@@ -185,6 +188,7 @@
         </div>
         <div class="fg"><label class="fl" for="rAmount">Valor a cobrar <span>*</span></label><input class="fi" id="rAmount" name="amount" type="number" min="0" step="1000" [(ngModel)]="renewForm.amount"></div>
       </div>
+      <div class="mb16" [class.form-hint]="!lacksBalance(renewForm.months)" [class.warn-box]="lacksBalance(renewForm.months)" *ngIf="balanceHint(renewForm.months) as hint">{{ hint }}</div>
       <div class="form-grid-2">
         <div class="fg"><label class="fl" for="rMethod">Método de pago</label>
           <select class="fs" id="rMethod" name="method" [(ngModel)]="renewForm.paymentMethod"><option value="CASH">💵 Efectivo</option><option value="ONLINE">🌐 En línea</option></select>
@@ -202,7 +206,7 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="closeModal()">Cancelar</button>
-      <button type="submit" class="btn btn-g" [disabled]="saving()">↻ {{ saving() ? 'Renovando...' : 'Renovar y cobrar' }}</button>
+      <button type="submit" class="btn btn-g" [disabled]="saving() || lacksBalance(renewForm.months)">↻ {{ saving() ? 'Renovando...' : 'Renovar y cobrar' }}</button>
     </div>
   </form>
 </div>
@@ -210,7 +214,7 @@
 <!-- Cancelar -->
 <div class="modal-overlay" *ngIf="modal() === 'cancel' && selected() as item" (backdropClick)="closeModal()">
   <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="confirmCancel()">
-    <div class="modal-title">Cancelar mensualidad — {{ plate(item.plate) }}</div>
+    <div class="modal-title">Cancelar mensualidad — {{ idOf(item) }}</div>
     <div style="display:grid;gap:12px">
       <div class="form-hint">{{ item.customerName }} · vigente hasta el {{ shortDate(item.expiresAt) }}</div>
       <div class="warn-box">

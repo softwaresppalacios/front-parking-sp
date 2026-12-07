@@ -16,6 +16,7 @@
     "@angular/router": "^18.2.13",
     "@primeuix/themes": "^2.0.3",
     "driver.js": "1.10.2",
+    "exceljs": "^4.4.0",
     "primeflex": "^4.0.0",
     "primeicons": "^7.0.0",
     "primeng": "^18.0.2",

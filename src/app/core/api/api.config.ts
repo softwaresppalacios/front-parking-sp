@@ -8,5 +8,6 @@ export const API = {
   operation: `${GATEWAY_URL}/operation/api`,
   pricing: `${GATEWAY_URL}/pricing/api`,
   payment: `${GATEWAY_URL}/payment/api`,
-  reporting: `${GATEWAY_URL}/reporting/api`
+  reporting: `${GATEWAY_URL}/reporting/api`,
+  subscription: `${GATEWAY_URL}/subscription/api`
 } as const;

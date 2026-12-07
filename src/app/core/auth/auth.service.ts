@@ -5,7 +5,7 @@ import { Observable, catchError, map, of, tap } from 'rxjs';
 import { API } from '../api/api.config';
 import { readStorage, writeStorage } from '../utils';
 
-export type SessionUser = { uuid: string; fullName: string; email: string; mustChangePassword?: boolean };
+export type SessionUser = { uuid: string; fullName: string; email: string; mustChangePassword?: boolean; platformAdmin?: boolean };
 export type TenantAccess = { uuid: string; name: string; role: 'OWNER' | 'ADMIN' | 'CASHIER'; status: string; planName: string; branchLimit: number; branchCount: number };
 export type Session = { token: string; expiresAt: string; user: SessionUser; tenants: TenantAccess[] };
 export type RegisterData = { fullName: string; email: string; password: string; parkingName: string; branchAddress?: string };
@@ -25,6 +25,8 @@ export class AuthService {
   isLoggedIn = computed(() => !!this.session());
   /** La cuenta tiene una clave temporal asignada por el propietario. */
   mustChangePassword = computed(() => !!this.session()?.user.mustChangePassword);
+  /** Super administrador de la plataforma (planes, recargas, codigos y suscripciones de todos). */
+  isPlatformAdmin = computed(() => !!this.session()?.user.platformAdmin);
 
   login(email: string, password: string): Observable<Session> {
     return this.http.post<Session>(`${API.tenant}/auth/login`, { email: email.trim(), password }).pipe(tap(session => this.store(session)));

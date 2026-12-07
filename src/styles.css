@@ -148,6 +148,9 @@ a{color:inherit;}
 .sb-status.closed{background:var(--red-light);border-color:rgba(220,38,38,0.2);}
 .sb-status.closed .sb-status-dot{background:var(--red);box-shadow:0 0 6px rgba(220,38,38,0.5);}
 .sb-status.closed .sb-status-txt{color:var(--red);}
+.sb-balance{display:block;margin:-4px 14px 10px;padding:6px 12px;border-radius:6px;font-size:10px;font-family:var(--fm);letter-spacing:.3px;background:var(--amber-bg);border:1px solid rgba(217,119,6,.25);color:var(--amber);text-decoration:none;}
+.sb-balance.empty{background:var(--red-light);border-color:rgba(220,38,38,.25);color:var(--red);}
+a.sb-balance[href]:hover{filter:brightness(.97);}
 .sb-section{padding:8px 0;}
 .sb-label{padding:4px 18px;font-size:9px;color:var(--text3);font-family:var(--fm);letter-spacing:2px;text-transform:uppercase;margin-bottom:2px;}
 .nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;transition:all .15s;border-left:3px solid transparent;color:var(--text2);font-size:13px;font-weight:500;letter-spacing:.2px;position:relative;text-decoration:none;}
@@ -198,6 +201,7 @@ a{color:inherit;}
 .btn-primary.green:hover{background:#047857;}
 .btn-secondary{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 16px;font-family:var(--fh);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;}
 .btn-secondary:hover{background:var(--border);color:var(--text);}
+a.btn-secondary{text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
 .content{flex:1;overflow-y:auto;padding:22px 26px;}
 .content::-webkit-scrollbar{width:5px;}
 .content::-webkit-scrollbar-track{background:transparent;}
@@ -342,6 +346,12 @@ a{color:inherit;}
 
 /* ══ SALIDA ══ */
 .search-row{display:flex;gap:10px;margin-bottom:18px;}
+/* Buscar en salida por placa o por cedula (vehiculos sin placa) */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:0 0 auto;}
+.seg-btn{background:transparent;border:0;padding:0 14px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;}
+.seg-btn.active{background:var(--red);color:#fff;}
+.match-list{display:grid;gap:8px;}
+.match-item{width:100%;justify-content:flex-start;text-align:left;}
 .vehicle-found{background:var(--surface);border:1.5px solid var(--red);border-radius:var(--radius);padding:20px;margin-bottom:18px;animation:fadeIn .25s ease;}
 .found-plate{font-family:var(--fh);font-size:2.6rem;font-weight:800;letter-spacing:4px;}
 .info-box{background:var(--bg);border-radius:8px;padding:14px;border:1px solid var(--border);}
