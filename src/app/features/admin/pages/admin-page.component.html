@@ -95,7 +95,10 @@
                 <td class="td-total">{{ row.account ? entries(row.account.entryCredits) : '—' }}</td>
                 <td class="td-mono">{{ (row.account?.entriesUsed ?? 0).toLocaleString('es-CO') }}</td>
                 <td class="td-mono">{{ (row.account?.monthlyMonthsCharged ?? 0).toLocaleString('es-CO') }}</td>
-                <td class="row-actions"><button type="button" class="btn btn-ghost sm">Gestionar →</button></td>
+                <td class="row-actions">
+                  <button type="button" class="btn btn-ghost sm">Gestionar →</button>
+                  <button type="button" class="btn btn-ghost sm danger icon-btn" title="Eliminar parqueadero" aria-label="Eliminar parqueadero" (click)="askDelete(row.tenant, $event)">🗑</button>
+                </td>
               </tr>
               <tr *ngIf="!rows().length"><td colspan="7" class="admin-muted admin-center">No hay parqueaderos que coincidan.</td></tr>
             </tbody>
@@ -225,6 +228,9 @@
       </div>
     </form>
   </div>
+
+  <delete-tenant-dialog *ngIf="deletingTenant() as t" [tenantUuid]="t.uuid" [tenantName]="t.name"
+                        (deleted)="onTenantDeleted()" (cancelled)="deletingTenant.set(null)"></delete-tenant-dialog>
 
   <!-- ================= MODAL: recarga ================= -->
   <div class="modal-overlay" *ngIf="rechargeForm() as f" (click)="rechargeForm.set(null)">

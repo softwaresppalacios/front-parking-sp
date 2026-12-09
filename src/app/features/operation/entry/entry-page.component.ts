@@ -121,6 +121,20 @@ export class EntryPageComponent {
     }
   }
 
+  /**
+   * Mensualidades que se pueden elegir: solo la del vehículo que se está registrando (misma placa, o misma
+   * cédula y tipo si no tiene placa). Sin coincidencia, la única opción es "No".
+   */
+  eligibleSubscriptions(): MonthlySubscription[] {
+    if (!this.hasPlate()) {
+      const subscription = this.platelessSubscription();
+      return subscription ? [subscription] : [];
+    }
+    const plate = cleanPlate(this.plate);
+    if (!plate) return [];
+    return this.context.activeSubscriptions().filter(item => item.plate === plate);
+  }
+
   onPlateChange(value: string) {
     this.plate = formatPlate(value);
     const subscription = this.context.activeSubscriptionFor(cleanPlate(this.plate));

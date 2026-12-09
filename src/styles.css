@@ -351,6 +351,16 @@ a.btn-secondary{text-decoration:none;display:inline-flex;align-items:center;gap:
 .seg-btn{background:transparent;border:0;padding:0 14px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;}
 .seg-btn.active{background:var(--red);color:#fff;}
 .match-list{display:grid;gap:8px;}
+/* Salida: vehiculos adentro que coinciden con lo que se escribe */
+.live-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:12px;font-weight:600;color:var(--text2);}
+.live-hint{font-size:11px;font-weight:400;color:var(--text3);}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;}
+.live-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s;font:inherit;color:inherit;}
+.live-card:hover,.live-card:focus-visible{border-color:var(--red);transform:translateY(-1px);outline:none;}
+.live-plate{font-family:var(--fh);font-size:1.35rem;font-weight:800;letter-spacing:2px;margin-bottom:4px;}
+.live-plate mark{background:var(--red-light);color:var(--red);border-radius:3px;padding:0 1px;}
+.live-meta{font-size:11px;color:var(--text3);line-height:1.5;}
+.live-more{font-size:11px;color:var(--text3);margin-top:10px;text-align:center;}
 .match-item{width:100%;justify-content:flex-start;text-align:left;}
 .vehicle-found{background:var(--surface);border:1.5px solid var(--red);border-radius:var(--radius);padding:20px;margin-bottom:18px;animation:fadeIn .25s ease;}
 .found-plate{font-family:var(--fh);font-size:2.6rem;font-weight:800;letter-spacing:4px;}
@@ -660,3 +670,8 @@ parking-sidebar{display:contents;}
   body{background:#fff;}
   .card,.stat-card{box-shadow:none;break-inside:avoid;}
 }
+
+/* Eliminar parqueadero */
+.danger-card{border-color:rgba(220,38,38,.35);}
+.danger-card .card-title{color:var(--red);}
+.delete-name{text-transform:none;letter-spacing:0;color:var(--text);user-select:all;}

@@ -9,7 +9,7 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { TicketPrinterService } from '../../../core/ui/ticket-printer.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, cleanPlate, estimateCharge, helmetLockersOf, displayPlate, durationText, formatPlate, hhmm, minutesBetween, money, paymentMethodMeta, tenantHeaders, tenantIdFromRoute, vehicleIdLabel, vehicleMeta
+  apiErrorMessage, cleanPlate, dateKey, shortDate, estimateCharge, helmetLockersOf, displayPlate, durationText, formatPlate, hhmm, minutesBetween, money, paymentMethodMeta, tenantHeaders, tenantIdFromRoute, vehicleIdLabel, vehicleMeta
 } from '../../../core/utils';
 
 @Component({
@@ -75,6 +75,8 @@ export class ExitPageComponent {
     this.loadActive();
     const timer = window.setInterval(() => {
       this.now.set(new Date());
+      // La lista de vehiculos adentro se actualiza cada 30 s (entradas registradas en otra caja).
+      if (!this.found() && new Date().getSeconds() % 30 === 0) this.loadActive();
       const ticket = this.found();
       // El total se recalcula con el pricing-service cada minuto mientras el vehiculo esta seleccionado.
       if (ticket && !this.paying() && Math.floor(this.minutes()) !== this.lastPricedMinute && new Date().getSeconds() === 0) {
@@ -116,12 +118,47 @@ export class ExitPageComponent {
   /** Placa del ticket, o "Sin placa · CC ..." si el vehículo no tiene placa. */
   idOf(ticket: Ticket) { return vehicleIdLabel(ticket.plate, ticket.driverDocument); }
 
-  /** Sugerencias del buscador: placas, o cédulas de los vehículos adentro. */
-  suggestions() {
-    const values = this.activeTickets()
-      .map(ticket => this.byDocument() ? ticket.driverDocument || '' : (ticket.plate ? displayPlate(ticket.plate) : ''))
-      .filter(Boolean);
-    return [...new Set(values)];
+  /**
+   * Vehículos adentro que coinciden con lo escrito (en cualquier parte de la placa, o de la cédula en modo
+   * cédula). Sin texto, todos los que están adentro. Se muestran como tarjetas para elegir con un clic.
+   */
+  liveMatches() {
+    const query = this.byDocument() ? this.search.trim() : cleanPlate(this.search);
+    const tickets = this.activeTickets().filter(ticket => {
+      if (!query) return true;
+      const value = this.byDocument() ? (ticket.driverDocument || '') : (ticket.plate || '');
+      return value.toUpperCase().includes(query);
+    });
+    // Primero las que empiezan con lo escrito; luego por hora de entrada (la mas reciente primero).
+    return tickets.sort((a, b) => {
+      const va = (this.byDocument() ? a.driverDocument : a.plate) || '';
+      const vb = (this.byDocument() ? b.driverDocument : b.plate) || '';
+      const sa = query && va.toUpperCase().startsWith(query) ? 0 : 1;
+      const sb = query && vb.toUpperCase().startsWith(query) ? 0 : 1;
+      return sa - sb || b.checkedInAt.localeCompare(a.checkedInAt);
+    });
+  }
+
+  /** Placa (o cédula) partida en tres para resaltar la parte que coincide con lo escrito. */
+  highlight(ticket: Ticket) {
+    const text = this.byDocument() || !ticket.plate ? (ticket.plate ? displayPlate(ticket.plate) : 'CC ' + (ticket.driverDocument || '')) : displayPlate(ticket.plate);
+    const query = this.byDocument() ? this.search.trim() : cleanPlate(this.search);
+    if (!query) return { before: text, match: '', after: '' };
+    // Se busca sobre el texto sin espacios y se traduce la posicion al texto mostrado ("ABC 123").
+    const compact: number[] = [];
+    [...text].forEach((ch, index) => { if (ch !== ' ') compact.push(index); });
+    const plain = text.replace(/ /g, '').toUpperCase();
+    const at = plain.indexOf(query);
+    if (at < 0) return { before: text, match: '', after: '' };
+    const start = compact[at], end = compact[at + query.length - 1] + 1;
+    return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) };
+  }
+
+  /** Tiempo adentro de un vehículo de la lista. */
+  stayOf(ticket: Ticket) { return durationText(minutesBetween(ticket.checkedInAt, this.now())); }
+  /** Hora de entrada; si no fue hoy, también la fecha. */
+  enteredText(ticket: Ticket) {
+    return dateKey(ticket.checkedInAt) === dateKey(this.now()) ? hhmm(ticket.checkedInAt) : `${shortDate(ticket.checkedInAt)} ${hhmm(ticket.checkedInAt)}`;
   }
 
   useLatest() {

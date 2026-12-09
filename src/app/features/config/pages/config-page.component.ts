@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchConfiguration, PricingRule, Schedule } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import { ToastService } from '../../../core/ui/toast.service';
+import { DeleteTenantDialogComponent } from '../../../core/ui/delete-tenant-dialog.component';
 import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 import { apiErrorMessage, dayLabel, estimateAmount, money, normalizeAmount, tenantHeaders, tenantIdFromRoute, vehicleMeta } from '../../../core/utils';
 import { MembersCardComponent } from '../components/members-card/members-card.component';
@@ -15,7 +16,7 @@ import { MembersCardComponent } from '../components/members-card/members-card.co
 @Component({
   selector: 'config-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MembersCardComponent, BackdropClickDirective],
+  imports: [CommonModule, FormsModule, RouterLink, MembersCardComponent, BackdropClickDirective, DeleteTenantDialogComponent],
   templateUrl: './config-page.component.html'
 })
 export class ConfigPageComponent {
@@ -25,7 +26,16 @@ export class ConfigPageComponent {
   context = inject(ParkingContextService);
   tenantId = tenantIdFromRoute(this.route);
   /** Solo el propietario gestiona los usuarios del parqueadero. */
-  isOwner = inject(AuthService).role(this.tenantId) === 'OWNER';
+  private authService = inject(AuthService);
+  isOwner = this.authService.role(this.tenantId) === 'OWNER';
+  /** Confirmación para eliminar el parqueadero (solo el propietario). */
+  confirmDelete = signal(false);
+
+  /** Eliminado: la sesión deja de tenerlo; se vuelve a la lista de parqueaderos. */
+  onDeleted() {
+    this.confirmDelete.set(false);
+    this.authService.refresh().subscribe(() => this.router.navigateByUrl(this.authService.homeUrl()));
+  }
 
   private router = inject(Router);
   /** Guia de bienvenida: solo al llegar desde el registro (?bienvenida=1). */

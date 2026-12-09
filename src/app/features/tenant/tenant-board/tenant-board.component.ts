@@ -38,8 +38,11 @@ export class TenantBoardComponent {
           this.toast.ok(`Parqueadero ${tenant.name} creado`);
           this.newTenantName = '';
           this.newBranchAddress = '';
-          this.creating.set(false);
-          this.auth.refresh().subscribe();
+          // Recien creado: directo a Configuracion (tarifas, espacios y horario) cuando la sesion ya lo incluya.
+          this.auth.refresh().subscribe({
+            next: () => { this.creating.set(false); this.router.navigateByUrl(`/parking/${tenant.uuid}/config?bienvenida=1`); },
+            error: () => this.creating.set(false)
+          });
         },
         error: err => {
           this.toast.err(apiErrorMessage(err, 'No se pudo crear el parqueadero'));

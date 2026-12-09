@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, HostListener, afterNextRender, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, afterNextRender, effect, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { startAppTour, tourAlreadySeen } from '../../core/ui/app-tour';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,6 +25,23 @@ export class ParkingShellComponent {
   menuOpen = signal(false);
   /** Recorrido guiado en curso: desactiva la animacion del menu para que driver.js señale bien cada opcion. */
   touring = signal(false);
+
+  /** Parqueaderos ya enviados a Configuración en esta sesión: si el usuario sale de ahí sin guardar, no se le insiste. */
+  private static setupRedirected = new Set<string>();
+
+  /**
+   * Parqueadero recién creado (configuración nunca guardada): el propietario o admin entra primero a
+   * Configuración, sin importar por dónde llegó (registro, "Mis parqueaderos" o inicio de sesión).
+   */
+  private setupRedirect = effect(() => {
+    const branch = this.context.branch();
+    const tenantId = this.context.tenantId();
+    if (!branch?.setupPending || !tenantId || ParkingShellComponent.setupRedirected.has(tenantId)) return;
+    if (!this.auth.canManage(tenantId)) return;
+    ParkingShellComponent.setupRedirected.add(tenantId);
+    if (this.router.url.split('?')[0].endsWith('/config')) return;
+    this.router.navigate(['/parking', tenantId, 'config'], { queryParams: { bienvenida: 1 } });
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);

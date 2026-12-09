@@ -79,6 +79,8 @@ export type BranchConfiguration = {
   manageResources: boolean;
   active: boolean;
   schedules: Schedule[];
+  /** Sede nueva sin configuración guardada: al entrar se abre Configuración. */
+  setupPending?: boolean;
 };
 
 export type PricingRule = {

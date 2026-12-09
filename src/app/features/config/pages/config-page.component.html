@@ -122,6 +122,12 @@
         </div>
         <ng-template #balanceLoading><div class="sub-meta">Cargando saldo...</div></ng-template>
       </div>
+
+      <div class="card danger-card" *ngIf="isOwner">
+        <div class="card-title">Zona de peligro</div>
+        <div class="sub-meta" style="margin-bottom:12px">Eliminar el parqueadero cierra el acceso de todo el equipo, en la web y en la app. Para confirmar te pediremos escribir su nombre.</div>
+        <button type="button" class="btn btn-r sm" (click)="confirmDelete.set(true)">🗑 Eliminar parqueadero</button>
+      </div>
     </div>
   </div>
 </div>
@@ -202,3 +208,6 @@
     </div>
   </form>
 </div>
+
+<delete-tenant-dialog *ngIf="confirmDelete()" [tenantUuid]="tenantId" [tenantName]="context.tenant()?.name || ''"
+                      (deleted)="onDeleted()" (cancelled)="confirmDelete.set(false)"></delete-tenant-dialog>

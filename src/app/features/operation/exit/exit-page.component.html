@@ -4,12 +4,9 @@
       <button type="button" class="seg-btn" [class.active]="!byDocument()" (click)="setMode(false)">Placa</button>
       <button type="button" class="seg-btn" [class.active]="byDocument()" (click)="setMode(true)" title="Bicicletas y vehículos sin placa">Cédula</button>
     </div>
-    <input class="fi search" name="search" [placeholder]="byDocument() ? 'CÉDULA DEL DUEÑO...' : 'BUSCAR POR PLACA...'" list="activePlates" autocomplete="off"
+    <input class="fi search" name="search" [placeholder]="byDocument() ? 'CÉDULA DEL DUEÑO...' : 'BUSCAR POR PLACA...'" autocomplete="off" autofocus
            [attr.inputmode]="byDocument() ? 'numeric' : null"
            [ngModel]="search" (ngModelChange)="onSearchChange($event)">
-    <datalist id="activePlates">
-      <option *ngFor="let value of suggestions()" [value]="value"></option>
-    </datalist>
     <button class="btn-primary" type="submit" [disabled]="searching()">⌕ {{ searching() ? 'Buscando...' : 'Buscar' }}</button>
     <button class="btn-secondary" type="button" *ngIf="latestActive() as latest" (click)="useLatest()">Último: {{ idOf(latest) }}</button>
   </form>
@@ -113,7 +110,27 @@
   </div>
 
   <ng-template #emptyState>
-    <div class="empty-state">
+    <ng-container *ngIf="!matches().length">
+      <ng-container *ngIf="liveMatches() as list">
+        <div class="live-head" *ngIf="activeTickets().length">
+          <span>{{ search.trim() ? list.length + (list.length === 1 ? ' coincidencia' : ' coincidencias') + ' para "' + search.trim() + '"' : 'Vehículos adentro · ' + list.length }}</span>
+          <span class="live-hint">Haz clic en un vehículo para registrar su salida</span>
+        </div>
+        <div class="live-grid" *ngIf="list.length">
+          <button type="button" class="live-card" *ngFor="let ticket of list.slice(0, 24)" (click)="select(ticket)">
+            <div class="live-plate" *ngIf="highlight(ticket) as h">{{ h.before }}<mark *ngIf="h.match">{{ h.match }}</mark>{{ h.after }}</div>
+            <div class="live-meta">{{ meta(ticket.vehicleType).emoji }} {{ context.vehicleName(ticket.vehicleType) }}<ng-container *ngIf="ticket.monthlySubscription"> · ⭐</ng-container></div>
+            <div class="live-meta">Entró {{ enteredText(ticket) }} · {{ stayOf(ticket) }}<ng-container *ngIf="ticket.spaceCode"> · {{ ticket.spaceCode }}</ng-container></div>
+          </button>
+        </div>
+        <div class="live-more" *ngIf="list.length > 24">y {{ list.length - 24 }} más · sigue escribiendo para filtrar</div>
+        <div class="empty-state" *ngIf="activeTickets().length && !list.length" style="padding:30px 20px">
+          <div class="title">Ningún vehículo adentro coincide</div>
+          <div class="text">{{ byDocument() ? 'Revisa la cédula' : 'Revisa la placa o busca por cédula si el vehículo no tiene placa' }}</div>
+        </div>
+      </ng-container>
+    </ng-container>
+    <div class="empty-state" *ngIf="!activeTickets().length">
       <div class="icon">⌕</div>
       <div class="title">Buscar vehículo por {{ byDocument() ? 'cédula' : 'placa' }}</div>
       <div class="text">{{ byDocument() ? 'Ingrese la cédula del dueño (bicicletas y vehículos sin placa)' : 'Ingrese la placa del vehículo que va a salir. Para bicicletas y vehículos sin placa, busque por cédula' }}</div>

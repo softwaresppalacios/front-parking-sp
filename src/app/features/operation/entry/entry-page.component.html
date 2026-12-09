@@ -83,8 +83,8 @@
           <div class="fg">
             <label class="fl" for="inputMensual">¿Mensualidad activa?</label>
             <select class="fs" id="inputMensual" name="monthly" [ngModel]="monthlyUuid" (ngModelChange)="onMonthlyChange($event)">
-              <option value="">No — cobro por hora</option>
-              <option *ngFor="let item of context.activeSubscriptions()" [value]="item.uuid">{{ subscriptionLabel(item) }}</option>
+              <option value="">No</option>
+              <option *ngFor="let item of eligibleSubscriptions()" [value]="item.uuid">{{ subscriptionLabel(item) }}</option>
             </select>
           </div>
           <div class="warn-box mb16" *ngIf="noBalance()">{{ context.balance()?.suspended ? 'La cuenta del parqueadero está suspendida. Comunícate con SP Parqueaderos.' : 'El parqueadero no tiene saldo de entradas. El propietario debe hacer una recarga para registrar vehículos (las mensualidades vigentes sí pueden entrar).' }}</div>

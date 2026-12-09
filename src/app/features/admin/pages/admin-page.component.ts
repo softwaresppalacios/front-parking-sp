@@ -11,6 +11,7 @@ import {
   SubscriptionSettings, entries, entriesDelta
 } from '../../../core/models/subscription';
 import { ToastService } from '../../../core/ui/toast.service';
+import { DeleteTenantDialogComponent } from '../../../core/ui/delete-tenant-dialog.component';
 import { apiErrorMessage, money } from '../../../core/utils';
 
 const ADMIN = `${API.subscription}/admin`;
@@ -31,7 +32,7 @@ const MODE_LABEL: Record<string, string> = { ACTIVE: 'Con saldo', EMPTY: 'Sin sa
 @Component({
   selector: 'admin-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DeleteTenantDialogComponent],
   templateUrl: './admin-page.component.html',
   styleUrl: './admin-page.component.css'
 })
@@ -54,6 +55,8 @@ export class AdminPageComponent {
   codes = signal<AccessCode[]>([]);
   accounts = signal<SubscriptionAccount[]>([]);
   tenants = signal<AdminTenant[]>([]);
+  /** Parqueadero que se va a eliminar (abre la confirmación con su nombre). */
+  deletingTenant = signal<AdminTenant | null>(null);
   pending = signal<SubscriptionMovement[]>([]);
   settings = signal<SubscriptionSettings | null>(null);
   settingsForm: SettingsForm = { monthlyCostEntries: null, welcomeEntries: null, lowBalanceThreshold: null };
@@ -169,6 +172,16 @@ export class AdminPageComponent {
   }
 
   // ---------- Parqueaderos ----------
+
+  askDelete(tenant: AdminTenant, event: Event) {
+    event.stopPropagation();
+    this.deletingTenant.set(tenant);
+  }
+
+  onTenantDeleted() {
+    this.deletingTenant.set(null);
+    this.load();
+  }
 
   openDetail(row: TenantRow) {
     this.detail.set(row);
