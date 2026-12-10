@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, manageGuard, platformAdminGuard, sessionGuard, tenantAccessGuard } from './core/auth/auth.guards';
+import { ForgotPasswordPageComponent } from './features/auth/forgot-password/forgot-password-page.component';
+import { ResetPasswordPageComponent } from './features/auth/reset-password/reset-password-page.component';
 import { ChangePasswordPageComponent } from './features/auth/change-password/change-password-page.component';
 import { LoginPageComponent } from './features/auth/login/login-page.component';
 import { RegisterPageComponent } from './features/auth/register/register-page.component';
@@ -17,14 +19,20 @@ import { TenantBoardComponent } from './features/tenant/tenant-board/tenant-boar
 import { ParkingShellComponent } from './layout/parking-shell/parking-shell.component';
 import { AdminPageComponent } from './features/admin/pages/admin-page.component';
 import { RechargesPageComponent } from './features/recharges/pages/recharges-page.component';
+import { PaymentResultPageComponent } from './features/payments/result/payment-result-page.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginPageComponent, canActivate: [guestGuard] },
   { path: 'registro', component: RegisterPageComponent, canActivate: [guestGuard] },
+  { path: 'recuperar-clave', component: ForgotPasswordPageComponent, canActivate: [guestGuard] },
+  // Sin guard: el enlace del correo debe abrir aunque haya una sesion guardada en este navegador.
+  { path: 'restablecer-clave', component: ResetPasswordPageComponent },
   { path: 'cambiar-clave', component: ChangePasswordPageComponent, canActivate: [sessionGuard] },
   { path: 'parkings', component: TenantBoardComponent, canActivate: [authGuard] },
   { path: 'admin', component: AdminPageComponent, canActivate: [platformAdminGuard] },
+  // Retorno de SP-Pagos despues de pagar una recarga (SP_PAGOS_RETURN_URL).
+  { path: 'pagos/resultado', component: PaymentResultPageComponent, canActivate: [authGuard] },
   {
     path: 'parking/:tenantUuid',
     component: ParkingShellComponent,

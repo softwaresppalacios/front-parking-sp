@@ -13,7 +13,7 @@
     </header>
 
     <nav class="tabs admin-tabs" aria-label="Secciones del panel">
-      <button type="button" class="tab" [class.active]="tab() === 'resumen'" (click)="tab.set('resumen')">Resumen <span class="count" *ngIf="pending().length">{{ pending().length }}</span></button>
+      <button type="button" class="tab" [class.active]="tab() === 'resumen'" (click)="tab.set('resumen')">Resumen <span class="count" *ngIf="inProcess()" title="Pagos en proceso">{{ inProcess() }}</span></button>
       <button type="button" class="tab" [class.active]="tab() === 'parqueaderos'" (click)="tab.set('parqueaderos')">Parqueaderos <span class="count">{{ tenants().length }}</span></button>
       <button type="button" class="tab" [class.active]="tab() === 'recargas'" (click)="tab.set('recargas')">Recargas <span class="count">{{ recharges().length }}</span></button>
       <button type="button" class="tab" [class.active]="tab() === 'codigos'" (click)="tab.set('codigos')">Códigos <span class="count">{{ codes().length }}</span></button>
@@ -38,30 +38,27 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Recargas pendientes de pago <span class="card-title-hint">Confirma cuando recibas el pago</span></div>
-          <div class="empty-state admin-empty" *ngIf="!pending().length">
-            <div class="icon">✅</div>
-            <div class="title">No hay recargas pendientes</div>
-            <div class="text">Cuando un parqueadero pida una recarga aparecerá aquí.</div>
+          <div class="card-title">Pagos de recargas recientes <span class="card-title-hint">Se aprueban solos cuando SP-Pagos confirma el pago</span></div>
+          <div class="empty-state admin-empty" *ngIf="!payments().length">
+            <div class="icon">💳</div>
+            <div class="title">Aún no hay recargas</div>
+            <div class="text">Cuando un parqueadero pague una recarga aparecerá aquí.</div>
           </div>
-          <div class="tbl-wrap" *ngIf="pending().length">
+          <div class="tbl-wrap" *ngIf="payments().length">
             <table class="tbl">
-              <thead><tr><th>Fecha</th><th>Parqueadero</th><th>Recarga</th><th>Entradas</th><th>Valor</th><th>Solicitó</th><th></th></tr></thead>
+              <thead><tr><th>Fecha</th><th>Parqueadero</th><th>Recarga</th><th>Entradas</th><th>Valor</th><th>Medio</th><th>Estado</th></tr></thead>
               <tbody>
-                <tr *ngFor="let m of pending()">
+                <tr *ngFor="let m of payments()">
                   <td class="td-mono">{{ m.createdAt | date:'dd/MM/yy HH:mm' }}</td>
-                  <td><strong>{{ tenantName(m.tenantId) }}</strong></td>
+                  <td><strong>{{ tenantName(m.tenantId) }}</strong><div class="admin-muted">{{ m.requestedByName || '—' }}</div></td>
                   <td>{{ m.itemName }}<div class="admin-muted" *ngIf="m.discountCode">código {{ m.discountCode }} (-{{ m.discountPercent }}%)</div></td>
                   <td class="td-mono">{{ entriesDelta(m.entriesDelta) }}</td>
                   <td class="td-total">
                     {{ money(m.amount) }}
                     <div class="admin-strike" *ngIf="m.listPrice != null && m.amount != null && +m.listPrice !== +m.amount">{{ money(m.listPrice) }}</div>
                   </td>
-                  <td class="admin-muted">{{ m.requestedByName || '—' }}</td>
-                  <td class="row-actions">
-                    <button type="button" class="btn btn-g sm" (click)="openResolve(m, 'approve')">✓ Confirmar pago</button>
-                    <button type="button" class="btn btn-ghost sm danger" (click)="openResolve(m, 'reject')">Rechazar</button>
-                  </td>
+                  <td class="admin-muted">{{ m.paymentMethod || (m.checkoutReference ? 'SP-Pagos' : (m.resolvedByName || '—')) }}</td>
+                  <td><span class="chip sm" [ngClass]="paymentChip(m)" [title]="m.description || ''">{{ paymentLabel(m) }}</span></td>
                 </tr>
               </tbody>
             </table>
@@ -90,7 +87,7 @@
                 </td>
                 <td>
                   <span class="chip sm" [ngClass]="modeChip(row.account)">{{ modeLabel(row.account) }}</span>
-                  <span class="chip sm amber admin-pending-chip" *ngIf="row.account?.pendingRequests">{{ row.account?.pendingRequests }} por pagar</span>
+                  <span class="chip sm amber admin-pending-chip" *ngIf="row.account?.pendingRequests">{{ row.account?.pendingRequests }} pago{{ row.account?.pendingRequests === 1 ? '' : 's' }} en proceso</span>
                 </td>
                 <td class="td-total">{{ row.account ? entries(row.account.entryCredits) : '—' }}</td>
                 <td class="td-mono">{{ (row.account?.entriesUsed ?? 0).toLocaleString('es-CO') }}</td>
@@ -123,7 +120,10 @@
                 <td class="td-mono">{{ pricePerEntry(r) }}</td>
                 <td class="td-mono">{{ r.sortOrder }}</td>
                 <td><label class="toggle" [title]="r.active ? 'Ocultar' : 'Mostrar'"><input type="checkbox" [checked]="r.active" (change)="toggleRecharge(r)" [disabled]="saving()" [attr.aria-label]="'Visible ' + r.name"><span class="tog-slider"></span></label></td>
-                <td class="row-actions"><button type="button" class="btn btn-ghost sm" (click)="editRecharge(r)">Editar</button></td>
+                <td class="row-actions">
+                  <button type="button" class="btn btn-ghost sm" (click)="editRecharge(r)">Editar</button>
+                  <button type="button" class="btn btn-ghost sm danger icon-btn" title="Eliminar plan" [attr.aria-label]="'Eliminar plan ' + r.name" (click)="deletingRecharge.set(r)" [disabled]="saving()">🗑</button>
+                </td>
               </tr>
               <tr *ngIf="!recharges().length"><td colspan="7" class="admin-muted admin-center">Aún no hay recargas.</td></tr>
             </tbody>
@@ -204,29 +204,19 @@
     </ng-container>
   </div>
 
-  <!-- ================= MODAL: confirmar / rechazar ================= -->
-  <div class="modal-overlay" *ngIf="resolving() as r" (click)="resolving.set(null)">
-    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="confirmResolve()">
-      <div class="modal-title">{{ r.action === 'approve' ? 'Confirmar pago' : 'Rechazar recarga' }}</div>
+  <!-- ================= MODAL: eliminar plan de recarga ================= -->
+  <div class="modal-overlay" *ngIf="deletingRecharge() as r" (click)="deletingRecharge.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-label="Eliminar plan de recarga">
+      <div class="modal-title">¿Eliminar el plan {{ r.name }}?</div>
       <div class="modal-box">
-        <div><strong>{{ tenantName(r.movement.tenantId) }}</strong> · {{ r.movement.itemName }}</div>
-        <div class="admin-muted">{{ movementDetail(r.movement) }}</div>
-        <div class="admin-big">{{ money(r.movement.amount) }}</div>
+        <div><strong>{{ entries(r.entries) }}</strong> por <strong>{{ money(r.price) }}</strong> · {{ pricePerEntry(r) }} por entrada</div>
       </div>
-      <div class="fg mb16" *ngIf="r.action === 'approve'">
-        <label class="fl" for="payRef">Referencia del pago</label>
-        <input class="fi" id="payRef" name="payRef" [(ngModel)]="r.paymentReference" placeholder="Nequi 123456, transferencia..." maxlength="80">
-      </div>
-      <div class="fg">
-        <label class="fl" for="resNote">Nota {{ r.action === 'reject' ? '(motivo)' : '' }}</label>
-        <input class="fi" id="resNote" name="resNote" [(ngModel)]="r.note" maxlength="200">
-      </div>
-      <div class="warn-box admin-gap" *ngIf="r.action === 'approve'">Al confirmar se suman de inmediato {{ entries(r.movement.entriesDelta) }} al saldo del parqueadero.</div>
+      <div class="warn-box admin-gap">Los parqueaderos ya no podrán comprarlo. El historial y los pagos que ya están en curso no cambian. Esta acción no se puede deshacer; si solo quieres ocultarlo, apaga "Visible".</div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" (click)="resolving.set(null)">Cancelar</button>
-        <button type="submit" class="btn" [class.btn-g]="r.action === 'approve'" [class.btn-r]="r.action === 'reject'" [disabled]="saving()">{{ r.action === 'approve' ? '✓ Confirmar pago' : 'Rechazar' }}</button>
+        <button type="button" class="btn btn-ghost" (click)="deletingRecharge.set(null)">Cancelar</button>
+        <button type="button" class="btn btn-r" (click)="confirmDeleteRecharge()" [disabled]="saving()">{{ saving() ? 'Eliminando...' : '🗑 Eliminar plan' }}</button>
       </div>
-    </form>
+    </div>
   </div>
 
   <delete-tenant-dialog *ngIf="deletingTenant() as t" [tenantUuid]="t.uuid" [tenantName]="t.name"
@@ -332,10 +322,6 @@
           <span *ngIf="m.amount"> · {{ money(m.amount) }}</span>
           <span *ngIf="m.paymentReference"> · Ref. {{ m.paymentReference }}</span>
           <span *ngIf="m.balanceAfter != null"> · saldo {{ m.balanceAfter.toLocaleString('es-CO') }}</span>
-        </div>
-        <div class="row-actions admin-history-actions" *ngIf="m.status === 'PENDING'">
-          <button type="button" class="btn btn-g sm" (click)="openResolve(m, 'approve')">✓ Confirmar pago</button>
-          <button type="button" class="btn btn-ghost sm danger" (click)="openResolve(m, 'reject')">Rechazar</button>
         </div>
       </div>
 

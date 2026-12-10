@@ -9,9 +9,20 @@
     <div class="lg-title">Crear cuenta</div>
     <div class="lg-hint">Registra tu usuario y tu parqueadero</div>
 
+    @if (!googleCredential()) {
+      <google-signin-button text="signup_with" (credential)="onGoogle($event)"></google-signin-button>
+      <div class="lg-or"><span>o con tu correo</span></div>
+    } @else {
+      <div class="lg-google-on">
+        <span>✓ Cuenta de Google: <b>{{ form.email }}</b></span>
+        <button type="button" (click)="cancelGoogle()">Usar correo y contraseña</button>
+      </div>
+    }
+
     <label class="lg-lbl" for="rName">Nombre completo</label>
     <input class="lg-inp" id="rName" name="fullName" placeholder="Juan Pérez" autocomplete="name" [(ngModel)]="form.fullName">
 
+    @if (!googleCredential()) {
     <label class="lg-lbl" for="rEmail">Correo electrónico</label>
     <input type="email" class="lg-inp" id="rEmail" name="email" placeholder="tu@correo.co" autocomplete="email" [(ngModel)]="form.email">
 
@@ -31,6 +42,7 @@
       <span [class.ok]="hasNumber()">{{ hasNumber() ? '✓' : '○' }} números</span>
       <span [class.ok]="matches()">{{ matches() ? '✓' : '○' }} coinciden</span>
     </div>
+    }
 
     <div class="lg-divider" style="margin:6px 0 16px"></div>
 

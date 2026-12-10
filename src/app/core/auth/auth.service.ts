@@ -42,6 +42,36 @@ export class AuthService {
     }).pipe(tap(session => this.store(session)));
   }
 
+  /** Entra con el ID token de Google. Responde 404 si ese correo aun no tiene cuenta. */
+  loginWithGoogle(credential: string): Observable<Session> {
+    return this.http.post<Session>(`${API.tenant}/auth/google`, { credential }).pipe(tap(session => this.store(session)));
+  }
+
+  /** Crea cuenta y parqueadero con el correo de Google (sin contraseña). */
+  registerWithGoogle(data: { credential: string; fullName: string; parkingName: string; branchAddress?: string }): Observable<Session> {
+    return this.http.post<Session>(`${API.tenant}/auth/google/register`, {
+      credential: data.credential,
+      fullName: data.fullName.trim(),
+      parkingName: data.parkingName.trim(),
+      branchAddress: data.branchAddress?.trim() || null
+    }).pipe(tap(session => this.store(session)));
+  }
+
+  /** Pide el correo con el enlace para restablecer la contraseña (responde igual exista o no la cuenta). */
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${API.tenant}/auth/forgot-password`, { email: email.trim() });
+  }
+
+  /** Revisa si el enlace del correo todavia sirve. */
+  checkResetToken(token: string): Observable<void> {
+    return this.http.post<void>(`${API.tenant}/auth/reset-password/check`, { token });
+  }
+
+  /** Pone la nueva contraseña; el servidor cierra todas las sesiones abiertas de esa cuenta. */
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${API.tenant}/auth/reset-password`, { token, newPassword });
+  }
+
   /** Valida el token con el servidor (una vez por carga) y actualiza los parqueaderos del usuario. */
   ensureSession(): Observable<boolean> {
     const current = this.session();

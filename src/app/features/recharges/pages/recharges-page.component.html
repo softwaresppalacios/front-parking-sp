@@ -22,8 +22,14 @@
 
   <div class="info-box mb20 rc-pending" *ngIf="pending().length">
     <strong>{{ pending().length === 1 ? 'Tienes 1 recarga' : 'Tienes ' + pending().length + ' recargas' }} esperando confirmación de pago:</strong>
-    <div *ngFor="let m of pending()">{{ m.itemName }} · {{ money(m.amount) }} · solicitada {{ m.createdAt | date:'dd/MM/yy HH:mm' }}</div>
-    <div class="form-hint">Cuando SP Parqueaderos confirme el pago, las entradas se suman a tu saldo automáticamente.</div>
+    <div class="rc-pending-row" *ngFor="let m of pending()">
+      <span>{{ m.itemName }} · {{ money(m.amount) }} · solicitada {{ m.createdAt | date:'dd/MM/yy HH:mm' }}</span>
+      <span class="rc-pending-actions" *ngIf="m.checkoutReference">
+        <button type="button" class="btn btn-r sm" *ngIf="canContinue(m)" (click)="continuePayment(m)">Continuar pago</button>
+        <a class="btn btn-ghost sm" routerLink="/pagos/resultado" [queryParams]="{ reference: m.checkoutReference, parking: tenantId }">Ver estado</a>
+      </span>
+    </div>
+    <div class="form-hint">Cuando SP-Pagos apruebe el pago, las entradas se suman a tu saldo automáticamente.</div>
   </div>
 
   <div class="g65 mb20 rc-layout">
@@ -87,10 +93,49 @@
       <label class="fl" for="discount">Código de descuento (opcional)</label>
       <input class="fi rc-code" id="discount" name="discount" [(ngModel)]="discountCode" maxlength="40" autocomplete="off">
     </div>
-    <div class="info-box">La recarga queda <strong>pendiente de pago</strong>. SP Parqueaderos te confirmará el valor final y la forma de pago; al confirmarse, las entradas se suman a tu saldo.</div>
+
+    <div class="rc-billing-title">Datos de facturación</div>
+    <div class="g2 mb12">
+      <div class="fg">
+        <label class="fl" for="bType">Tipo de documento</label>
+        <select class="fs" id="bType" name="bType" [(ngModel)]="billing.documentType">
+          <option *ngFor="let t of documentTypes" [ngValue]="t.value">{{ t.label }}</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="fl" for="bDoc">Número de documento</label>
+        <input class="fi" id="bDoc" name="bDoc" [(ngModel)]="billing.document" maxlength="15" placeholder="Sin puntos ni guiones" autocomplete="off">
+      </div>
+    </div>
+    <div class="fg mb12">
+      <label class="fl" for="bName">Nombre o razón social</label>
+      <input class="fi" id="bName" name="bName" [(ngModel)]="billing.name" maxlength="200" autocomplete="name">
+    </div>
+    <div class="g2 mb12">
+      <div class="fg">
+        <label class="fl" for="bEmail">Correo</label>
+        <input class="fi" type="email" id="bEmail" name="bEmail" [(ngModel)]="billing.email" maxlength="160" autocomplete="email">
+      </div>
+      <div class="fg">
+        <label class="fl" for="bPhone">Celular</label>
+        <input class="fi" id="bPhone" name="bPhone" [(ngModel)]="billing.phone" maxlength="10" inputmode="numeric" placeholder="3001234567" autocomplete="tel-national">
+      </div>
+    </div>
+    <div class="g2 mb16">
+      <div class="fg">
+        <label class="fl" for="bAddress">Dirección</label>
+        <input class="fi" id="bAddress" name="bAddress" [(ngModel)]="billing.address" maxlength="200" autocomplete="street-address">
+      </div>
+      <div class="fg">
+        <label class="fl" for="bCity">Ciudad</label>
+        <input class="fi" id="bCity" name="bCity" [(ngModel)]="billing.city" maxlength="100" autocomplete="address-level2">
+      </div>
+    </div>
+    <div class="warn-box mb12" *ngIf="billingError()">{{ billingError() }}</div>
+    <div class="info-box">Te llevaremos a <strong>SP-Pagos</strong> para pagar con Nequi, PSE o tarjeta. Cuando el pago se apruebe, las entradas se suman a tu saldo automáticamente.</div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="buying.set(null)">Cancelar</button>
-      <button type="submit" class="btn btn-r" [disabled]="saving()">{{ saving() ? 'Enviando...' : 'Solicitar recarga' }}</button>
+      <button type="submit" class="btn btn-r" [disabled]="saving()">{{ saving() ? 'Conectando con SP-Pagos...' : '💳 Ir a pagar' }}</button>
     </div>
   </form>
 </div>

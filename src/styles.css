@@ -88,6 +88,16 @@ a{color:inherit;}
 }
 .lg-demo:hover{border-color:rgba(220,38,38,0.3);color:#DC2626;}
 .lg-divider{height:1px;background:#F1F5F9;margin:20px 0;}
+/* Recuperar contraseña: mensaje de correo enviado */
+.lg-sent{text-align:center;color:#475569;font-size:14px;line-height:1.5;margin:8px 0 4px;}
+.lg-sent-icon{font-size:40px;margin-bottom:6px;}
+.lg-sent-small{font-size:12px;color:#94A3B8;}
+.lg-link-btn{background:none;border:none;color:#DC2626;font-size:13px;cursor:pointer;text-decoration:underline;padding:4px;}
+/* Separador "o" entre el login normal y el boton de Google */
+.lg-or{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:#94A3B8;font-size:12px;text-transform:uppercase;letter-spacing:.08em;}
+.lg-or::before,.lg-or::after{content:"";flex:1;height:1px;background:#E2E8F0;}
+.lg-google-on{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 14px;padding:10px 12px;border-radius:10px;background:#F0FDF4;border:1px solid #BBF7D0;font-size:13px;color:#166534;}
+.lg-google-on button{background:none;border:none;color:#DC2626;font-size:12px;cursor:pointer;text-decoration:underline;padding:0;}
 .lg-status{display:flex;align-items:center;gap:8px;justify-content:center;}
 .lg-status span{font-size:11px;color:#94A3B8;font-family:var(--fm);}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}

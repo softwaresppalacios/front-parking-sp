@@ -57,7 +57,9 @@ export class AdminPageComponent {
   tenants = signal<AdminTenant[]>([]);
   /** Parqueadero que se va a eliminar (abre la confirmación con su nombre). */
   deletingTenant = signal<AdminTenant | null>(null);
-  pending = signal<SubscriptionMovement[]>([]);
+  /** Ultimas recargas de la plataforma (pagos en linea con SP-Pagos; se aprueban solas). */
+  payments = signal<SubscriptionMovement[]>([]);
+  inProcess = computed(() => this.payments().filter(m => m.status === 'PENDING').length);
   settings = signal<SubscriptionSettings | null>(null);
   settingsForm: SettingsForm = { monthlyCostEntries: null, welcomeEntries: null, lowBalanceThreshold: null };
   search = signal('');
@@ -86,7 +88,8 @@ export class AdminPageComponent {
   // Modales
   rechargeForm = signal<RechargeForm | null>(null);
   codeForm = signal<CodeForm | null>(null);
-  resolving = signal<{ movement: SubscriptionMovement; action: 'approve' | 'reject'; paymentReference: string; note: string } | null>(null);
+  /** Plan de recarga que se va a eliminar (pide confirmacion). */
+  deletingRecharge = signal<Recharge | null>(null);
   detail = signal<TenantRow | null>(null);
   detailMovements = signal<SubscriptionMovement[]>([]);
   accountForm = signal<AccountForm | null>(null);
@@ -102,7 +105,7 @@ export class AdminPageComponent {
       recharges: this.http.get<Recharge[]>(`${ADMIN}/recharges`),
       codes: this.http.get<AccessCode[]>(`${ADMIN}/codes`),
       accounts: this.http.get<SubscriptionAccount[]>(`${ADMIN}/accounts`),
-      pending: this.http.get<SubscriptionMovement[]>(`${ADMIN}/movements`, { params: { pending: true } }),
+      payments: this.http.get<SubscriptionMovement[]>(`${ADMIN}/movements`, { params: { recharges: true } }),
       settings: this.http.get<SubscriptionSettings>(`${ADMIN}/settings`),
       tenants: this.http.get<AdminTenant[]>(`${API.tenant}/admin/tenants`)
     }).subscribe({
@@ -110,7 +113,7 @@ export class AdminPageComponent {
         this.recharges.set(data.recharges);
         this.codes.set(data.codes);
         this.accounts.set(data.accounts);
-        this.pending.set(data.pending);
+        this.payments.set(data.payments);
         this.tenants.set(data.tenants);
         this.setSettings(data.settings);
         this.loading.set(false);
@@ -147,28 +150,14 @@ export class AdminPageComponent {
     return parts.join(' · ');
   }
 
-  // ---------- Recargas pendientes de pago ----------
-
-  openResolve(movement: SubscriptionMovement, action: 'approve' | 'reject') {
-    this.resolving.set({ movement, action, paymentReference: '', note: '' });
+  /** Estado del pago para la tabla del resumen. */
+  paymentLabel(m: SubscriptionMovement) {
+    if (m.status === 'COMPLETED') return m.checkoutReference ? 'Aprobado' : 'Aplicada';
+    if (m.status === 'REJECTED') return m.checkoutStatus === 'EXPIRED' ? 'Vencido' : 'Rechazado';
+    return m.checkoutStatus === 'PROCESSING' ? 'Procesando' : 'Esperando pago';
   }
-
-  confirmResolve() {
-    const current = this.resolving();
-    if (!current) return;
-    this.saving.set(true);
-    const body = { paymentReference: current.paymentReference.trim() || null, note: current.note.trim() || null };
-    this.http.post<SubscriptionMovement>(`${ADMIN}/movements/${current.movement.uuid}/${current.action}`, body).subscribe({
-      next: () => {
-        this.toast.ok(current.action === 'approve' ? 'Pago confirmado: entradas sumadas al saldo' : 'Recarga rechazada');
-        this.resolving.set(null);
-        this.saving.set(false);
-        this.load();
-        const open = this.detail();
-        if (open) this.loadDetailMovements(open.tenant.uuid);
-      },
-      error: err => this.fail(err, 'No se pudo resolver la recarga')
-    });
+  paymentChip(m: SubscriptionMovement) {
+    return m.status === 'COMPLETED' ? 'green' : m.status === 'REJECTED' ? 'red' : 'amber';
   }
 
   // ---------- Parqueaderos ----------
@@ -302,6 +291,21 @@ export class AdminPageComponent {
     this.save(this.http.put<Recharge>(`${ADMIN}/recharges/${r.uuid}`, body), saved => {
       this.recharges.update(list => upsert(list, saved));
       this.toast.ok(saved.active ? `${saved.name} visible para los parqueaderos` : `${saved.name} oculta`);
+    });
+  }
+
+  confirmDeleteRecharge() {
+    const r = this.deletingRecharge();
+    if (!r) return;
+    this.saving.set(true);
+    this.http.delete<void>(`${ADMIN}/recharges/${r.uuid}`).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.deletingRecharge.set(null);
+        this.recharges.update(list => list.filter(x => x.uuid !== r.uuid));
+        this.toast.ok(`Plan ${r.name} eliminado`);
+      },
+      error: err => this.fail(err, 'No se pudo eliminar el plan')
     });
   }
 

@@ -29,7 +29,12 @@ export const AUDIT_ACTIONS: Record<string, { label: string; cls: string }> = {
   MEMBER_ADD: { label: 'Usuario agregado', cls: 'green' },
   MEMBER_UPDATE: { label: 'Usuario modificado', cls: 'amber' },
   MEMBER_REMOVE: { label: 'Usuario retirado', cls: 'red' },
-  MEMBER_RESET_PASSWORD: { label: 'Clave restablecida', cls: 'red' }
+  MEMBER_RESET_PASSWORD: { label: 'Clave restablecida', cls: 'red' },
+  RECHARGE_REQUEST: { label: 'Recarga solicitada', cls: 'amber' },
+  RECHARGE_APPROVED: { label: 'Recarga aprobada', cls: 'green' },
+  RECHARGE_REJECTED: { label: 'Recarga rechazada', cls: 'red' },
+  CODE_REDEEM: { label: 'Código canjeado', cls: 'green' },
+  BALANCE_ADJUST: { label: 'Ajuste de saldo', cls: 'amber' }
 };
 
 @Component({

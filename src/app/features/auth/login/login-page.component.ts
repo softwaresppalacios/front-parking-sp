@@ -4,13 +4,14 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { API } from '../../../core/api/api.config';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService, Session } from '../../../core/auth/auth.service';
+import { GoogleSigninButtonComponent } from '../../../core/auth/google-signin-button.component';
 import { ToastService } from '../../../core/ui/toast.service';
 
 @Component({
   selector: 'login-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, GoogleSigninButtonComponent],
   templateUrl: './login-page.component.html'
 })
 export class LoginPageComponent {
@@ -36,7 +37,33 @@ export class LoginPageComponent {
   }
 
   forgotPassword() {
-    this.toast.info('Escríbenos a info@spparqueaderos.co para restablecer tu contraseña', '✉️');
+    this.router.navigate(['/recuperar-clave'], { queryParams: this.email.trim() ? { correo: this.email.trim() } : {} });
+  }
+
+  /** Respuesta del boton de Google: entra, o si el correo no tiene cuenta lleva al registro con Google. */
+  loginWithGoogle(credential: string) {
+    if (this.loading()) return;
+    this.error.set('');
+    this.loading.set(true);
+    this.auth.loginWithGoogle(credential).subscribe({
+      next: session => this.enter(session),
+      error: (err: HttpErrorResponse) => {
+        this.loading.set(false);
+        if (err.status === 404) {
+          this.toast.info('Tu correo de Google aún no tiene cuenta. Completa los datos de tu parqueadero.', '🅿️');
+          this.router.navigateByUrl('/registro', { state: { googleCredential: credential } });
+          return;
+        }
+        this.error.set(err.status === 0 ? 'No hay conexión con el servicio de autenticación.' : (err.error?.message || 'No se pudo iniciar sesión con Google.'));
+      }
+    });
+  }
+
+  private enter(session: Session) {
+    this.toast.ok(`Bienvenido, ${session.user.fullName.split(' ')[0]}`, '👋');
+    this.leaving.set(true);
+    const target = this.route.snapshot.queryParamMap.get('volver') || this.auth.homeUrl();
+    window.setTimeout(() => this.router.navigateByUrl(target), 400);
   }
 
   login() {
@@ -48,12 +75,7 @@ export class LoginPageComponent {
     }
     this.loading.set(true);
     this.auth.login(this.email, this.password).subscribe({
-      next: session => {
-        this.toast.ok(`Bienvenido, ${session.user.fullName.split(' ')[0]}`, '👋');
-        this.leaving.set(true);
-        const target = this.route.snapshot.queryParamMap.get('volver') || this.auth.homeUrl();
-        window.setTimeout(() => this.router.navigateByUrl(target), 400);
-      },
+      next: session => this.enter(session),
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         this.error.set(err.status === 0 ? 'No hay conexión con el servicio de autenticación.' : (err.error?.message || 'No se pudo iniciar sesión.'));

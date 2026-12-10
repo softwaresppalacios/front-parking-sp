@@ -31,3 +31,7 @@
   .rc-balance-value{font-size:36px;}
   .rc-packages{grid-template-columns:1fr 1fr;}
 }
+.rc-pending-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}
+.rc-pending-actions{display:flex;gap:6px;}
+.rc-billing-title{font-family:var(--fm);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);margin:4px 0 10px;padding-top:12px;border-top:1px solid var(--border);}
+.mb12{margin-bottom:12px;}

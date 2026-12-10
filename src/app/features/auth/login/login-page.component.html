@@ -36,6 +36,8 @@
     </div>
     <button type="submit" class="lg-btn" [disabled]="loading()">🔐 &nbsp;{{ loading() ? 'INGRESANDO...' : 'INGRESAR AL SISTEMA' }}</button>
     <div class="lg-error" *ngIf="error()">{{ error() }}</div>
+    <div class="lg-or"><span>o</span></div>
+    <google-signin-button text="signin_with" (credential)="loginWithGoogle($event)"></google-signin-button>
     <div class="lg-divider"></div>
     <div class="lg-status">
       <div class="lg-dot" [class.off]="!online()"></div>
