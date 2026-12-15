@@ -1,12 +1,22 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
+/**
+ * Lee el token del enlace del correo. Va despues de "#" (/restablecer-clave#token=...): el navegador nunca envia
+ * esa parte al servidor, asi no queda en los logs ni en el encabezado Referer de las peticiones.
+ * Acepta tambien ?token= de los enlaces enviados antes del cambio.
+ */
+function readResetToken(route: ActivatedRoute): string {
+  const fragment = new URLSearchParams(route.snapshot.fragment || '').get('token');
+  return (fragment || route.snapshot.queryParamMap.get('token') || '').trim();
+}
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/ui/toast.service';
 
-/** Pagina del enlace que llega al correo: /restablecer-clave?token=... */
+/** Pagina del enlace que llega al correo: /restablecer-clave#token=... */
 @Component({
   selector: 'reset-password-page',
   standalone: true,
@@ -50,7 +60,9 @@ export class ResetPasswordPageComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private toast = inject(ToastService);
-  private token = inject(ActivatedRoute).snapshot.queryParamMap.get('token') || '';
+  /** Solo en memoria: se quita de la barra de direcciones apenas se lee. */
+  private token = readResetToken(inject(ActivatedRoute));
+  private location = inject(Location);
 
   password = '';
   confirm = '';
@@ -60,6 +72,8 @@ export class ResetPasswordPageComponent {
   error = signal('');
 
   constructor() {
+    // Borra el token de la URL visible y del historial (no queda al recargar, copiar el enlace o volver atras).
+    this.location.replaceState('/restablecer-clave');
     if (!this.token) { this.invalid(); return; }
     this.auth.checkResetToken(this.token).subscribe({
       next: () => this.state.set('ready'),

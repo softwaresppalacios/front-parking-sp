@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 
 /** "¿Olvidaste tu contraseña?": pide el correo y envia el enlace para crear una nueva. */
@@ -41,7 +41,9 @@ import { AuthService } from '../../../core/auth/auth.service';
 })
 export class ForgotPasswordPageComponent {
   private auth = inject(AuthService);
-  email = inject(ActivatedRoute).snapshot.queryParamMap.get('correo') || '';
+  /** Correo escrito en el login: llega en el estado de la navegacion, nunca en la URL. */
+  email = ((inject(Router).getCurrentNavigation()?.extras.state as { email?: string } | undefined)?.email
+    || (history.state?.email as string | undefined) || '');
   loading = signal(false);
   sent = signal(false);
   error = signal('');

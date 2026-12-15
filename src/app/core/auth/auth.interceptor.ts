@@ -6,19 +6,22 @@ import { AuthService } from './auth.service';
 
 const API_URLS: string[] = Object.values(API);
 
-/** Envia el token de sesion a todos los microservicios y cierra la sesion local si el servidor la rechaza. */
+/**
+ * La sesion viaja en una cookie HttpOnly que pone el servidor: JavaScript no la puede leer y el token no aparece
+ * en ningun encabezado de la web. "X-Sp-Session: cookie" le pide al gateway usar esa cookie (un sitio ajeno no
+ * puede agregar ese encabezado, asi la cookie no sirve para ataques CSRF). Si el servidor rechaza la sesion,
+ * se cierra la sesion local.
+ */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
-  const token = auth.session()?.token;
   const isOwnApi = API_URLS.some(url => request.url.startsWith(url));
-  const isAuthEntry = /\/auth\/(login|register|logout)$/.test(request.url);
-  const outgoing = token && isOwnApi && !request.headers.has('Authorization')
-    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-    : request;
+  if (!isOwnApi) return next(request);
+  const isAuthEntry = /\/auth\/(login|register|logout|google|google\/register)$/.test(request.url);
+  const outgoing = request.clone({ withCredentials: true, setHeaders: { 'X-Sp-Session': 'cookie' } });
 
   return next(outgoing).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401 && isOwnApi && !isAuthEntry && token) auth.expire();
+      if (error.status === 401 && !isAuthEntry && auth.isLoggedIn()) auth.expire();
       return throwError(() => error);
     })
   );

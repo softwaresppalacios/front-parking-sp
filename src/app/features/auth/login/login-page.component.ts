@@ -37,7 +37,8 @@ export class LoginPageComponent {
   }
 
   forgotPassword() {
-    this.router.navigate(['/recuperar-clave'], { queryParams: this.email.trim() ? { correo: this.email.trim() } : {} });
+    // El correo pasa en el estado de la navegacion, no en la URL (no queda en la barra, el historial ni los logs).
+    this.router.navigate(['/recuperar-clave'], { state: this.email.trim() ? { email: this.email.trim() } : {} });
   }
 
   /** Respuesta del boton de Google: entra, o si el correo no tiene cuenta lleva al registro con Google. */

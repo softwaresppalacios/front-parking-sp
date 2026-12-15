@@ -7,7 +7,8 @@ import { readStorage, writeStorage } from '../utils';
 
 export type SessionUser = { uuid: string; fullName: string; email: string; mustChangePassword?: boolean; platformAdmin?: boolean };
 export type TenantAccess = { uuid: string; name: string; role: 'OWNER' | 'ADMIN' | 'CASHIER'; status: string; planName: string; branchLimit: number; branchCount: number };
-export type Session = { token: string; expiresAt: string; user: SessionUser; tenants: TenantAccess[] };
+/** El token de sesion no llega a la web: queda en una cookie HttpOnly que solo maneja el navegador. */
+export type Session = { expiresAt: string; user: SessionUser; tenants: TenantAccess[] };
 export type RegisterData = { fullName: string; email: string; password: string; parkingName: string; branchAddress?: string };
 
 const STORAGE_KEY = 'sp_session';
@@ -16,7 +17,7 @@ const STORAGE_KEY = 'sp_session';
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
-  /** true cuando el token ya se valido contra el servidor en esta carga de la app. */
+  /** true cuando la sesion ya se valido contra el servidor en esta carga de la app. */
   private verified = false;
 
   session = signal<Session | null>(this.restore());
@@ -72,7 +73,7 @@ export class AuthService {
     return this.http.post<void>(`${API.tenant}/auth/reset-password`, { token, newPassword });
   }
 
-  /** Valida el token con el servidor (una vez por carga) y actualiza los parqueaderos del usuario. */
+  /** Valida la sesion con el servidor (una vez por carga) y actualiza los parqueaderos del usuario. */
   ensureSession(): Observable<boolean> {
     const current = this.session();
     if (!current) return of(false);
@@ -103,12 +104,11 @@ export class AuthService {
     );
   }
 
+  /** Cierra la sesion en el servidor, que tambien borra la cookie. */
   logout(): void {
-    const token = this.session()?.token;
+    const hadSession = !!this.session();
     this.clear();
-    if (token) {
-      this.http.post(`${API.tenant}/auth/logout`, null, { headers: { Authorization: `Bearer ${token}` } }).subscribe({ error: () => undefined });
-    }
+    if (hadSession) this.http.post(`${API.tenant}/auth/logout`, null).subscribe({ error: () => undefined });
     this.router.navigateByUrl('/login');
   }
 
@@ -140,9 +140,12 @@ export class AuthService {
   }
 
   private store(session: Session) {
+    // Solo datos para mostrar; nunca el token, por si alguna respuesta lo trajera.
+    const { expiresAt, user, tenants } = session;
+    const safe: Session = { expiresAt, user, tenants };
     this.verified = true;
-    this.session.set(session);
-    writeStorage(STORAGE_KEY, session);
+    this.session.set(safe);
+    writeStorage(STORAGE_KEY, safe);
   }
 
   private clear() {
@@ -152,9 +155,12 @@ export class AuthService {
   }
 
   private restore(): Session | null {
-    const stored = readStorage<Session | null>(STORAGE_KEY, null);
-    // Sesiones del login de demo anterior (sin token real) se descartan.
-    if (!stored?.token || !stored.user || !stored.expiresAt || this.isExpired(stored)) return null;
+    const stored = readStorage<(Session & { token?: string }) | null>(STORAGE_KEY, null);
+    // Las sesiones guardadas antes de la cookie traen el token: se borran y se pide entrar de nuevo.
+    if (!stored?.user || !stored.expiresAt || stored.token || this.isExpired(stored)) {
+      if (stored) try { localStorage.removeItem(STORAGE_KEY); } catch { /* almacenamiento no disponible */ }
+      return null;
+    }
     return stored;
   }
 

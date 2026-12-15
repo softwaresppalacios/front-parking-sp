@@ -29,7 +29,11 @@ export class RegisterPageComponent {
     // Viene del login: el correo de Google aun no tenia cuenta.
     const credential = (this.router.getCurrentNavigation()?.extras.state as { googleCredential?: string } | undefined)?.googleCredential
       || (history.state?.googleCredential as string | undefined);
-    if (credential) this.useGoogle(credential);
+    if (credential) {
+      // El ID token de Google no se deja guardado en el historial del navegador.
+      if (history.state?.googleCredential) history.replaceState({ ...history.state, googleCredential: undefined }, '');
+      this.useGoogle(credential);
+    }
   }
 
   /** Respuesta del boton de Google: si el correo ya tiene cuenta entra directo; si no, pasa a registro con Google. */
