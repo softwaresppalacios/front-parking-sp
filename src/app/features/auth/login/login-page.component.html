@@ -29,13 +29,15 @@
     <label class="lg-lbl" for="lPass">Contraseña</label>
     <div class="lg-pass">
       <input [type]="showPassword() ? 'text' : 'password'" class="lg-inp" id="lPass" name="password" placeholder="••••••••" [(ngModel)]="password" autocomplete="current-password">
-      <button type="button" class="lg-eye" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'" [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'">{{ showPassword() ? '🙈' : '👁' }}</button>
+      <button type="button" class="lg-eye" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'" [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"><sp-icon [name]="showPassword() ? 'eye-off' : 'eye'"></sp-icon></button>
     </div>
     <div class="lg-forgot">
       <span role="button" tabindex="0" (click)="forgotPassword()" (keydown.enter)="forgotPassword()">¿Olvidaste tu contraseña?</span>
     </div>
-    <button type="submit" class="lg-btn" [disabled]="loading()">🔐 &nbsp;{{ loading() ? 'INGRESANDO...' : 'INGRESAR AL SISTEMA' }}</button>
+    <button type="submit" class="lg-btn" [disabled]="loading()"><sp-icon name="lock"></sp-icon> {{ loading() ? 'INGRESANDO...' : 'INGRESAR AL SISTEMA' }}</button>
     <div class="lg-error" *ngIf="error()">{{ error() }}</div>
+    <div class="lg-or"><span>o</span></div>
+    <google-signin-button text="signin_with" (credential)="loginWithGoogle($event)"></google-signin-button>
     <div class="lg-divider"></div>
     <div class="lg-status">
       <div class="lg-dot" [class.off]="!online()"></div>

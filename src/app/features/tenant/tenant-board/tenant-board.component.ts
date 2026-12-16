@@ -2,17 +2,18 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuthService, TenantAccess, roleLabel } from '../../../core/auth/auth.service';
 import { Tenant } from '../../../core/models';
 import { ToastService } from '../../../core/ui/toast.service';
 import { apiErrorMessage } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'tenant-board',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './tenant-board.component.html'
 })
 export class TenantBoardComponent {
@@ -38,8 +39,11 @@ export class TenantBoardComponent {
           this.toast.ok(`Parqueadero ${tenant.name} creado`);
           this.newTenantName = '';
           this.newBranchAddress = '';
-          this.creating.set(false);
-          this.auth.refresh().subscribe();
+          // Recien creado: directo a Configuracion (tarifas, espacios y horario) cuando la sesion ya lo incluya.
+          this.auth.refresh().subscribe({
+            next: () => { this.creating.set(false); this.router.navigateByUrl(`/parking/${tenant.uuid}/config?bienvenida=1`); },
+            error: () => this.creating.set(false)
+          });
         },
         error: err => {
           this.toast.err(apiErrorMessage(err, 'No se pudo crear el parqueadero'));

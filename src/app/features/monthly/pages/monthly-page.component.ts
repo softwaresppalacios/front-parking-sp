@@ -1,3 +1,4 @@
+import { entries } from '../../../core/models/subscription';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -10,9 +11,11 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { ToastService } from '../../../core/ui/toast.service';
 import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 import {
-  apiErrorMessage, VEHICLE_TYPES, cleanPlate, dateKey, daysUntil, displayPlate, formatPlate, hhmm, money, parseDateKey, paymentMethodMeta, readStorage, shortDate,
+  apiErrorMessage, VEHICLE_TYPES, cleanPlate, dateKey, daysUntil, displayPlate, requiresPlate, vehicleIdLabel, formatPlate, hhmm, money, parseDateKey, paymentMethodMeta, readStorage, shortDate,
   tenantHeaders, tenantIdFromRoute, vehicleMeta, whatsappUrl, writeStorage
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 type Status = 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 type Tab = Status;
@@ -23,7 +26,7 @@ const DEFAULT_PRICES: Record<string, number> = { CAR: 40000, MOTORCYCLE: 20000, 
 @Component({
   selector: 'monthly-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackdropClickDirective],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule, BackdropClickDirective],
   templateUrl: './monthly-page.component.html'
 })
 export class MonthlyPageComponent {
@@ -62,8 +65,10 @@ export class MonthlyPageComponent {
   subscriptions = computed(() => {
     const byPlate = new Map<string, MonthlySubscription>();
     this.context.subscriptions().forEach(item => {
-      const current = byPlate.get(item.plate);
-      if (!current || this.rank(item) > this.rank(current)) byPlate.set(item.plate, item);
+      // Sin placa, el vehiculo se identifica por la cedula y el tipo.
+      const key = item.plate || `CC:${item.customerDocument}:${item.vehicleType}`;
+      const current = byPlate.get(key);
+      if (!current || this.rank(item) > this.rank(current)) byPlate.set(key, item);
     });
     return [...byPlate.values()].sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   });
@@ -79,7 +84,7 @@ export class MonthlyPageComponent {
       .filter(item => this.statusOf(item) === this.tab())
       .filter(item => !query
         || item.customerName.toUpperCase().includes(query)
-        || (queryPlate && item.plate.includes(queryPlate))
+        || (queryPlate && (item.plate || '').includes(queryPlate))
         || (item.customerDocument || '').includes(query));
   });
   expiring = computed(() => this.subscriptions().filter(item => this.statusOf(item) === 'ACTIVE' && daysUntil(item.expiresAt) <= 10));
@@ -111,6 +116,7 @@ export class MonthlyPageComponent {
   // ── Nueva ──
   openNew() {
     this.form = this.emptyForm();
+    this.context.refreshBalance();
     this.modal.set('new');
   }
 
@@ -132,14 +138,19 @@ export class MonthlyPageComponent {
   }
 
   typeOption(type: string) {
-    return `${vehicleMeta(type).emoji} ${vehicleMeta(type).short}`;
+    return vehicleMeta(type).short;
   }
 
   save() {
-    const plate = cleanPlate(this.form.plate);
+    if (this.lacksBalance(this.form.months)) { this.toast.err(this.balanceHint(this.form.months) || 'Saldo de entradas insuficiente'); return; }
+    const withPlate = this.hasPlate(this.form.vehicleType);
+    const plate = withPlate ? cleanPlate(this.form.plate) : null;
     if (!this.form.customerName.trim()) { this.toast.err('Ingrese el nombre del cliente'); return; }
     if (this.form.customerPhone.replace(/\D/g, '').length < 7) { this.toast.err('Ingrese el celular del cliente'); return; }
-    if (plate.length < 5) { this.toast.err('Ingrese una placa válida'); return; }
+    if (withPlate && (!plate || plate.length < 5)) { this.toast.err('Ingrese una placa válida'); return; }
+    if (!withPlate && this.form.customerDocument.replace(/[^0-9A-Za-z]/g, '').length < 5) {
+      this.toast.err(`${this.context.vehicleName(this.form.vehicleType)} no tiene placa: ingrese la cédula del cliente`); return;
+    }
     if (!(Number(this.form.amount) > 0)) { this.toast.err('Ingrese el valor de la mensualidad'); return; }
     if (!this.form.startsAt) { this.toast.err('Ingrese la fecha de inicio'); return; }
     if (this.form.startsAt < this.today()) { this.toast.err('La fecha de inicio no puede ser anterior a hoy'); return; }
@@ -160,6 +171,7 @@ export class MonthlyPageComponent {
       next: subscription => {
         this.rememberPrice(subscription.vehicleType, Number(this.form.amount));
         this.context.addSubscription(subscription);
+        this.context.refreshBalance();
         this.toast.ok(`Mensualidad registrada y pago ingresado a caja (${paymentMethodMeta(subscription.paymentMethod).label.toLowerCase()})`);
         this.announcePayment(subscription, 'registrada');
         this.finish('ACTIVE');
@@ -175,7 +187,7 @@ export class MonthlyPageComponent {
       customerName: item.customerName,
       customerDocument: item.customerDocument || '',
       customerPhone: item.customerPhone || '',
-      plate: displayPlate(item.plate),
+      plate: item.plate ? displayPlate(item.plate) : '',
       vehicleType: item.vehicleType,
       amount: Number(item.amount) || 0
     };
@@ -187,9 +199,11 @@ export class MonthlyPageComponent {
   saveEdit() {
     const item = this.selected();
     if (!item) return;
-    const plate = cleanPlate(this.editForm.plate);
+    const withPlate = this.editHasPlate();
+    const plate = withPlate ? cleanPlate(this.editForm.plate) : null;
     if (!this.editForm.customerName.trim()) { this.toast.err('Ingrese el nombre del cliente'); return; }
-    if (plate.length < 5) { this.toast.err('Ingrese una placa válida'); return; }
+    if (withPlate && (!plate || plate.length < 5)) { this.toast.err('Ingrese una placa válida'); return; }
+    if (!withPlate && this.editForm.customerDocument.replace(/[^0-9A-Za-z]/g, '').length < 5) { this.toast.err('Ingrese la cédula del cliente'); return; }
     if (!(Number(this.editForm.amount) >= 0)) { this.toast.err('Ingrese el valor mensual'); return; }
     this.saving.set(true);
     this.http.put<MonthlySubscription>(`${API.operation}/monthly-subscriptions/${item.uuid}`, {
@@ -202,7 +216,7 @@ export class MonthlyPageComponent {
     }, tenantHeaders(this.tenantId)).subscribe({
       next: updated => {
         this.context.replaceSubscription(updated);
-        this.toast.ok(`Mensualidad de ${displayPlate(updated.plate)} actualizada`);
+        this.toast.ok(`Mensualidad de ${vehicleIdLabel(updated.plate, updated.customerDocument)} actualizada`);
         this.finish();
       },
       error: err => this.fail(err, 'No se pudo actualizar la mensualidad')
@@ -210,9 +224,27 @@ export class MonthlyPageComponent {
   }
 
   // ── Renovar ──
+  /** El saldo no alcanza para estos meses (o la cuenta esta suspendida): no se deja guardar. El servidor tambien lo rechaza. */
+  lacksBalance(months: number | string | null | undefined) {
+    const balance = this.context.balance();
+    if (!balance) return false;
+    return balance.suspended || balance.entryCredits < balance.monthlyCostEntries * (Number(months) || 1);
+  }
+
+  /** Cuantas entradas del saldo del parqueadero descuenta vender o renovar estos meses (modelo de recargas). */
+  balanceHint(months: number | string | null | undefined) {
+    const balance = this.context.balance();
+    if (!balance || !balance.monthlyCostEntries) return '';
+    const cost = balance.monthlyCostEntries * (Number(months) || 1);
+    const after = balance.entryCredits - cost;
+    if (after < 0) return `Saldo insuficiente: necesita ${entries(cost)} y el parqueadero tiene ${entries(balance.entryCredits)}. El propietario debe hacer una recarga.`;
+    return `Descuenta ${entries(cost)} del saldo del parqueadero (quedan ${entries(after)}).`;
+  }
+
   openRenew(item: MonthlySubscription) {
     this.selected.set(item);
     this.renewForm = { months: 1, amount: Number(item.amount) || 0, paymentMethod: 'CASH', onlineReference: '' };
+    this.context.refreshBalance();
     this.modal.set('renew');
   }
 
@@ -232,6 +264,7 @@ export class MonthlyPageComponent {
   }
 
   saveRenew() {
+    if (this.lacksBalance(this.renewForm.months)) { this.toast.err(this.balanceHint(this.renewForm.months) || 'Saldo de entradas insuficiente'); return; }
     const item = this.selected();
     if (!item) return;
     if (!(Number(this.renewForm.amount) > 0)) { this.toast.err('Ingrese el valor a cobrar'); return; }
@@ -244,7 +277,8 @@ export class MonthlyPageComponent {
     }, tenantHeaders(this.tenantId)).subscribe({
       next: renewed => {
         this.context.replaceSubscription(renewed);
-        this.toast.ok(`Mensualidad de ${displayPlate(renewed.plate)} renovada hasta el ${shortDate(renewed.expiresAt)} · ${money(this.renewForm.amount)} a caja`);
+        this.context.refreshBalance();
+        this.toast.ok(`Mensualidad de ${vehicleIdLabel(renewed.plate, renewed.customerDocument)} renovada hasta el ${shortDate(renewed.expiresAt)} · ${money(this.renewForm.amount)} a caja`);
         this.announcePayment(renewed, 'renovada');
         this.finish('ACTIVE');
       },
@@ -268,7 +302,7 @@ export class MonthlyPageComponent {
     }, tenantHeaders(this.tenantId)).subscribe({
       next: cancelled => {
         this.context.replaceSubscription(cancelled);
-        this.toast.ok(`Mensualidad de ${displayPlate(cancelled.plate)} cancelada`);
+        this.toast.ok(`Mensualidad de ${vehicleIdLabel(cancelled.plate, cancelled.customerDocument)} cancelada`);
         this.finish();
       },
       error: err => this.fail(err, 'No se pudo cancelar la mensualidad')
@@ -292,7 +326,7 @@ export class MonthlyPageComponent {
         this.reminding.set('');
         this.context.refreshSubscriptions();
         if (status.sent) {
-          this.toast.ok(`Recordatorio enviado por WhatsApp a ${first}`, '📲');
+          this.toast.ok(`Recordatorio enviado por WhatsApp a ${first}`, 'brand-whatsapp');
         } else {
           this.offerManualReminder(item, status.error || 'No se pudo enviar el recordatorio');
         }
@@ -308,7 +342,7 @@ export class MonthlyPageComponent {
     const first = item.customerName.split(' ')[0];
     const text = [
       `Hola ${first} 👋`,
-      `Te recordamos que tu mensualidad en ${this.context.parkingName()} para ${displayPlate(item.plate)} vence el ${shortDate(item.expiresAt)}.`,
+      `Te recordamos que tu mensualidad en ${this.context.parkingName()} para ${vehicleIdLabel(item.plate, item.customerDocument)} vence el ${shortDate(item.expiresAt)}.`,
       'Renuévala para seguir disfrutando tu espacio. ¡Gracias! 🅿️'
     ].join('\n');
     this.manualReminder.set(whatsappUrl(item.customerPhone, text));
@@ -321,6 +355,15 @@ export class MonthlyPageComponent {
   money = money;
   plate = displayPlate;
   meta = vehicleMeta;
+  /** Placa, o "Sin placa · CC ..." para las mensualidades de vehículos sin placa. */
+  idOf(item: MonthlySubscription) { return vehicleIdLabel(item.plate, item.customerDocument); }
+  /** Tipos sin placa (bicicletas...): la mensualidad se identifica con la cédula del cliente. */
+  hasPlate(type: string) { return requiresPlate(type); }
+  /** Al editar, con el mismo tipo se conserva como se identificaba (placa o cédula), igual que en el servidor. */
+  editHasPlate() {
+    const item = this.selected();
+    return item && this.editForm.vehicleType === item.vehicleType ? !!item.plate : requiresPlate(this.editForm.vehicleType);
+  }
   methodLabel = (method?: string) => paymentMethodMeta(method).label;
 
   /** Mayor prioridad: no cancelada; entre iguales, la que vence mas tarde. */
@@ -352,11 +395,11 @@ export class MonthlyPageComponent {
     const status = subscription.paymentWhatsapp;
     if (status?.sent) {
       this.lastWelcome.set('');
-      window.setTimeout(() => this.toast.info(`Confirmación de pago enviada por WhatsApp a ${subscription.customerName}`, '📲'), 900);
+      window.setTimeout(() => this.toast.info(`Confirmación de pago enviada por WhatsApp a ${subscription.customerName}`, 'brand-whatsapp'), 900);
       return;
     }
     if (status && !status.sent) {
-      window.setTimeout(() => this.toast.info(`No se envió la confirmación por WhatsApp: ${status.error || 'error desconocido'}. Puedes enviarla desde tu WhatsApp.`, '⚠️'), 900);
+      window.setTimeout(() => this.toast.info(`No se envió la confirmación por WhatsApp: ${status.error || 'error desconocido'}. Puedes enviarla desde tu WhatsApp.`, 'alert-triangle'), 900);
     }
     this.prepareConfirmation(subscription, action);
   }
@@ -366,7 +409,7 @@ export class MonthlyPageComponent {
     const text = [
       '🅿️ *SP Parqueaderos*',
       `Mensualidad ${action} en ${this.context.parkingName()}`,
-      `Placa: ${displayPlate(subscription.plate)}`,
+      `Placa: ${subscription.plate ? displayPlate(subscription.plate) : 'Sin placa · CC ' + (subscription.customerDocument || '—')}`,
       `Vigencia: ${shortDate(subscription.startsAt)} al ${shortDate(subscription.expiresAt)}`
     ].join('\n');
     this.lastWelcome.set(whatsappUrl(subscription.customerPhone, text));

@@ -1,3 +1,4 @@
+import type { IconName } from '../../../shared/components/icon/icons';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -5,16 +6,17 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { DashboardSummary, Resource, ResourceBoard, Ticket, TodayCashSummary } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
-import {
-  dateKey, displayPlate, durationText, estimateAmount, helmetLockersOf, hhmm, minutesBetween, money, tenantHeaders, tenantIdFromRoute, vehicleMeta
+import { vehicleIdLabel,
+  VEHICLE_TYPES, dateKey, displayPlate, durationText, estimateAmount, helmetLockersOf, hhmm, minutesBetween, money, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
-type SlotView = { code: string; state: 'libre' | 'ocupado' | 'reservado'; icon: string; plate: string };
+type SlotView = { code: string; state: 'libre' | 'ocupado' | 'reservado'; icon: IconName; plate: string };
 
 @Component({
   selector: 'dashboard-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [IconComponent, CommonModule],
   templateUrl: './dashboard-page.component.html'
 })
 export class DashboardPageComponent {
@@ -34,8 +36,8 @@ export class DashboardPageComponent {
 
   private activeByPlate = computed(() => new Map(this.activeTickets().map(ticket => [ticket.plate, ticket])));
 
-  carSlots = computed(() => this.slots(this.board()?.carSpaces || [], '🚗'));
-  motoSlots = computed(() => this.slots(this.board()?.motorcycleSpaces || [], '🏍'));
+  carSlots = computed(() => this.slots(this.board()?.carSpaces || [], 'car'));
+  motoSlots = computed(() => this.slots(this.board()?.motorcycleSpaces || [], 'motorbike'));
   totalSpaces = computed(() => (this.board()?.carSpaces.length || 0) + (this.board()?.motorcycleSpaces.length || 0));
   vehiclesInside = computed(() => this.summary()?.activeTickets ?? this.activeTickets().length);
   occupancyPct = computed(() => this.totalSpaces() ? Math.min(100, Math.round(this.vehiclesInside() / this.totalSpaces() * 100)) : 0);
@@ -54,16 +56,23 @@ export class DashboardPageComponent {
   distribution = computed(() => {
     const entries = this.entriesToday();
     const total = Math.max(1, entries.length);
-    const rows = [
+    const base = [
       { type: 'CAR', label: 'Carros', color: 'var(--blue)', fill: 'red' },
       { type: 'MOTORCYCLE', label: 'Motos', color: 'var(--purple)', fill: 'green' },
       { type: 'HEAVY', label: 'Carga pesada', color: 'var(--amber)', fill: 'blue' },
       { type: 'BICYCLE', label: 'Bicicletas', color: 'var(--teal)', fill: 'amber' }
-    ].map(row => {
+    ];
+    // Tipos agregados en Configuracion (o ya eliminados) que tuvieron entradas hoy.
+    const extraColors = [['var(--red)', 'red'], ['var(--green)', 'green'], ['var(--blue)', 'blue'], ['var(--amber)', 'amber']];
+    const extra = [...new Set([...VEHICLE_TYPES, ...entries.map(ticket => ticket.vehicleType)])]
+      .filter(type => !base.some(row => row.type === type))
+      .map((type, i) => ({ type, label: this.context.vehicleName(type), color: extraColors[i % 4][0], fill: extraColors[i % 4][1] }));
+    const rows = [...base, ...extra].map(row => {
       const count = entries.filter(ticket => ticket.vehicleType === row.type).length;
       return { ...row, count, pct: Math.round(count / total * 100) };
     });
-    return rows.filter(row => row.type !== 'BICYCLE' || row.count > 0);
+    // Los basicos que siguen activos siempre se muestran; bicicleta y los agregados solo si tuvieron entradas.
+    return rows.filter(row => row.count > 0 || (['CAR', 'MOTORCYCLE', 'HEAVY'].includes(row.type) && VEHICLE_TYPES.includes(row.type)));
   });
 
   revenueVsYesterday = computed(() => {
@@ -98,11 +107,17 @@ export class DashboardPageComponent {
     this.now.set(new Date());
   }
 
+  /** Placa, o "Sin placa · CC ..." para los vehiculos sin placa. */
+  idOf(ticket: Ticket) { return vehicleIdLabel(ticket.plate, ticket.driverDocument); }
+
   openSlot(slot: SlotView) {
     if (slot.state === 'libre') {
       this.router.navigate(['../entrada'], { relativeTo: this.route, queryParams: { slot: slot.code } });
     } else if (slot.plate) {
-      this.router.navigate(['../salida'], { relativeTo: this.route, queryParams: { placa: slot.plate.replace(' ', '') } });
+      // Un vehiculo sin placa (bicicleta...) se abre en la salida buscandolo por la cedula del dueño.
+      const ticket = this.activeTickets().find(item => item.spaceCode === slot.code);
+      const queryParams = ticket && !ticket.plate && ticket.driverDocument ? { cedula: ticket.driverDocument } : { placa: slot.plate.replace(' ', '') };
+      this.router.navigate(['../salida'], { relativeTo: this.route, queryParams });
     }
   }
 
@@ -132,14 +147,14 @@ export class DashboardPageComponent {
   hhmm = hhmm;
   plate = displayPlate;
 
-  private slots(items: Resource[], defaultIcon: string): SlotView[] {
+  private slots(items: Resource[], defaultIcon: IconName): SlotView[] {
     return [...items]
       .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
       .map(item => {
         const ticket = item.assignedPlate ? this.activeByPlate().get(item.assignedPlate) : undefined;
         const monthly = item.reserved || !!ticket?.monthlySubscription;
         const state = item.occupied ? (monthly ? 'reservado' : 'ocupado') : (item.reserved ? 'reservado' : 'libre');
-        const icon = state === 'libre' ? '○' : state === 'reservado' ? '⭐' : (ticket ? vehicleMeta(ticket.vehicleType).emoji : defaultIcon);
+        const icon: IconName = state === 'libre' ? 'circle-dashed' : state === 'reservado' ? 'star' : (ticket ? vehicleMeta(ticket.vehicleType).icon : defaultIcon);
         return { code: item.code, state, icon, plate: item.assignedPlate ? displayPlate(item.assignedPlate) : '' };
       });
   }

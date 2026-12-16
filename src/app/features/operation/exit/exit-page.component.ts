@@ -9,13 +9,15 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { TicketPrinterService } from '../../../core/ui/ticket-printer.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, cleanPlate, estimateCharge, helmetLockersOf, displayPlate, durationText, formatPlate, hhmm, minutesBetween, money, paymentMethodMeta, tenantHeaders, tenantIdFromRoute, vehicleMeta
+  apiErrorMessage, cleanPlate, dateKey, shortDate, estimateCharge, helmetLockersOf, displayPlate, durationText, formatPlate, hhmm, minutesBetween, money, paymentMethodMeta, tenantHeaders, tenantIdFromRoute, vehicleIdLabel, vehicleMeta
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 @Component({
   selector: 'exit-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule],
   templateUrl: './exit-page.component.html'
 })
 export class ExitPageComponent {
@@ -27,6 +29,10 @@ export class ExitPageComponent {
   tenantId = tenantIdFromRoute(this.route);
 
   search = '';
+  /** Buscar por cédula del dueño: así se encuentran las bicicletas y demás vehículos sin placa. */
+  byDocument = signal(false);
+  /** Varios vehículos adentro con la misma cédula: el cajero elige cuál sale. */
+  matches = signal<Ticket[]>([]);
   paymentMethod = signal<PaymentMethod>('CASH');
   /** Comprobante del pago en linea (opcional). */
   onlineReference = '';
@@ -71,6 +77,8 @@ export class ExitPageComponent {
     this.loadActive();
     const timer = window.setInterval(() => {
       this.now.set(new Date());
+      // La lista de vehiculos adentro se actualiza cada 30 s (entradas registradas en otra caja).
+      if (!this.found() && new Date().getSeconds() % 30 === 0) this.loadActive();
       const ticket = this.found();
       // El total se recalcula con el pricing-service cada minuto mientras el vehiculo esta seleccionado.
       if (ticket && !this.paying() && Math.floor(this.minutes()) !== this.lastPricedMinute && new Date().getSeconds() === 0) {
@@ -80,8 +88,13 @@ export class ExitPageComponent {
     inject(DestroyRef).onDestroy(() => window.clearInterval(timer));
 
     const plate = this.route.snapshot.queryParamMap.get('placa');
+    const document = this.route.snapshot.queryParamMap.get('cedula');
     if (plate) {
       this.search = formatPlate(plate);
+      this.find();
+    } else if (document) {
+      this.byDocument.set(true);
+      this.onSearchChange(document);
       this.find();
     }
   }
@@ -93,43 +106,126 @@ export class ExitPageComponent {
     });
   }
 
-  onSearchChange(value: string) { this.search = formatPlate(value); }
+  onSearchChange(value: string) {
+    this.search = this.byDocument() ? (value || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 20) : formatPlate(value);
+  }
+
+  setMode(byDocument: boolean) {
+    if (this.byDocument() === byDocument) return;
+    this.byDocument.set(byDocument);
+    this.search = '';
+    this.matches.set([]);
+  }
+
+  /** Placa del ticket, o "Sin placa · CC ..." si el vehículo no tiene placa. */
+  idOf(ticket: Ticket) { return vehicleIdLabel(ticket.plate, ticket.driverDocument); }
+
+  /**
+   * Vehículos adentro que coinciden con lo escrito (en cualquier parte de la placa, o de la cédula en modo
+   * cédula). Sin texto, todos los que están adentro. Se muestran como tarjetas para elegir con un clic.
+   */
+  liveMatches() {
+    const query = this.byDocument() ? this.search.trim() : cleanPlate(this.search);
+    const tickets = this.activeTickets().filter(ticket => {
+      if (!query) return true;
+      const value = this.byDocument() ? (ticket.driverDocument || '') : (ticket.plate || '');
+      return value.toUpperCase().includes(query);
+    });
+    // Primero las que empiezan con lo escrito; luego por hora de entrada (la mas reciente primero).
+    return tickets.sort((a, b) => {
+      const va = (this.byDocument() ? a.driverDocument : a.plate) || '';
+      const vb = (this.byDocument() ? b.driverDocument : b.plate) || '';
+      const sa = query && va.toUpperCase().startsWith(query) ? 0 : 1;
+      const sb = query && vb.toUpperCase().startsWith(query) ? 0 : 1;
+      return sa - sb || b.checkedInAt.localeCompare(a.checkedInAt);
+    });
+  }
+
+  /** Placa (o cédula) partida en tres para resaltar la parte que coincide con lo escrito. */
+  highlight(ticket: Ticket) {
+    const text = this.byDocument() || !ticket.plate ? (ticket.plate ? displayPlate(ticket.plate) : 'CC ' + (ticket.driverDocument || '')) : displayPlate(ticket.plate);
+    const query = this.byDocument() ? this.search.trim() : cleanPlate(this.search);
+    if (!query) return { before: text, match: '', after: '' };
+    // Se busca sobre el texto sin espacios y se traduce la posicion al texto mostrado ("ABC 123").
+    const compact: number[] = [];
+    [...text].forEach((ch, index) => { if (ch !== ' ') compact.push(index); });
+    const plain = text.replace(/ /g, '').toUpperCase();
+    const at = plain.indexOf(query);
+    if (at < 0) return { before: text, match: '', after: '' };
+    const start = compact[at], end = compact[at + query.length - 1] + 1;
+    return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) };
+  }
+
+  /** Tiempo adentro de un vehículo de la lista. */
+  stayOf(ticket: Ticket) { return durationText(minutesBetween(ticket.checkedInAt, this.now())); }
+  /** Hora de entrada; si no fue hoy, también la fecha. */
+  enteredText(ticket: Ticket) {
+    return dateKey(ticket.checkedInAt) === dateKey(this.now()) ? hhmm(ticket.checkedInAt) : `${shortDate(ticket.checkedInAt)} ${hhmm(ticket.checkedInAt)}`;
+  }
 
   useLatest() {
     const ticket = this.latestActive();
     if (!ticket) return;
-    this.search = displayPlate(ticket.plate);
-    this.find();
+    this.byDocument.set(!ticket.plate);
+    this.search = ticket.plate ? displayPlate(ticket.plate) : ticket.driverDocument || '';
+    this.select(ticket);
   }
 
   find() {
+    if (this.byDocument()) { this.findByDocument(); return; }
     const plate = cleanPlate(this.search);
     if (!plate || plate.length < 5) { this.toast.err('Ingrese una placa válida'); return; }
     this.searching.set(true);
     this.http.get<Ticket>(`${API.operation}/tickets/by-plate/${plate}`, tenantHeaders(this.tenantId)).subscribe({
-      next: ticket => {
-        this.now.set(new Date());
-        this.found.set(ticket);
-        this.calculation.set(null);
-        this.paymentMethod.set('CASH');
-        this.onlineReference = '';
-        this.resetDiscount();
-        this.search = displayPlate(ticket.plate);
-        if (ticket.monthlySubscription) {
-          this.total.set(0);
-          this.searching.set(false);
-          return;
-        }
-        this.price(ticket).subscribe({
-          next: result => { this.applyPrice(result); this.searching.set(false); },
-          error: err => { this.toast.err(apiErrorMessage(err, 'No se pudo calcular la tarifa de este vehículo')); this.searching.set(false); }
-        });
-      },
+      next: ticket => this.select(ticket),
       error: err => {
         this.found.set(null);
         this.searching.set(false);
         this.toast.err(err?.status === 404 ? `No hay un vehículo adentro con placa ${displayPlate(plate)}` : apiErrorMessage(err, 'No se pudo consultar el vehículo'));
       }
+    });
+  }
+
+  private findByDocument() {
+    const document = this.search.trim();
+    if (document.length < 5) { this.toast.err('Ingrese la cédula del dueño'); return; }
+    this.searching.set(true);
+    this.matches.set([]);
+    this.http.get<Ticket[]>(`${API.operation}/tickets/by-document/${encodeURIComponent(document)}`, tenantHeaders(this.tenantId)).subscribe({
+      next: tickets => {
+        if (tickets.length === 1) { this.select(tickets[0]); return; }
+        this.found.set(null);
+        this.searching.set(false);
+        if (!tickets.length) { this.toast.err(`No hay vehículos adentro registrados con la cédula ${document}`); return; }
+        this.matches.set(tickets);
+      },
+      error: err => {
+        this.found.set(null);
+        this.searching.set(false);
+        this.toast.err(apiErrorMessage(err, 'No se pudo consultar el vehículo'));
+      }
+    });
+  }
+
+  /** Carga el vehículo elegido y pide su tarifa al servidor. */
+  select(ticket: Ticket) {
+    this.searching.set(true);
+    this.matches.set([]);
+    this.now.set(new Date());
+    this.found.set(ticket);
+    this.calculation.set(null);
+    this.paymentMethod.set('CASH');
+    this.onlineReference = '';
+    this.resetDiscount();
+    if (ticket.plate) this.search = displayPlate(ticket.plate);
+    if (ticket.monthlySubscription) {
+      this.total.set(0);
+      this.searching.set(false);
+      return;
+    }
+    this.price(ticket).subscribe({
+      next: result => { this.applyPrice(result); this.searching.set(false); },
+      error: err => { this.toast.err(apiErrorMessage(err, 'No se pudo calcular la tarifa de este vehículo')); this.searching.set(false); }
     });
   }
 
@@ -153,6 +249,7 @@ export class ExitPageComponent {
 
   cancel() {
     this.found.set(null);
+    this.matches.set([]);
     this.search = '';
     this.resetDiscount();
   }
@@ -218,8 +315,8 @@ export class ExitPageComponent {
         const charge = closed.monthlySubscription ? 'Mensualidad, sin cobro'
           : amount > 0 ? `Cobro: ${money(amount)} (${paymentMethodMeta(closed.paymentMethod).label.toLowerCase()})` : 'Sin cobro';
         const discountText = Number(closed.discountAmount) > 0 ? ` · descuento ${money(closed.discountAmount)}` : '';
-        this.toast.ok(`Salida de ${displayPlate(closed.plate)} registrada. ${charge}${discountText}`);
-        if (released) window.setTimeout(() => this.toast.info(`${released} liberados`, '🔓'), 1000);
+        this.toast.ok(`Salida de ${this.idOf(closed)} registrada. ${charge}${discountText}`);
+        if (released) window.setTimeout(() => this.toast.info(`${released} liberados`, 'lock-open'), 1000);
         this.found.set(null);
         this.search = '';
         this.total.set(0);

@@ -20,7 +20,8 @@ export type VehicleType = 'CAR' | 'MOTORCYCLE' | 'HEAVY' | 'BICYCLE';
 
 export type Ticket = {
   uuid: string;
-  plate: string;
+  /** null en vehículos sin placa: se identifican por driverDocument. */
+  plate: string | null;
   vehicleType: string;
   spaceCode: string;
   keySlotCode?: string;
@@ -78,6 +79,8 @@ export type BranchConfiguration = {
   manageResources: boolean;
   active: boolean;
   schedules: Schedule[];
+  /** Sede nueva sin configuración guardada: al entrar se abre Configuración. */
+  setupPending?: boolean;
 };
 
 export type PricingRule = {
@@ -100,6 +103,12 @@ export type PricingRule = {
   rateIncreaseAmount?: number | null;
   lostTicketFee?: number | null;
   active: boolean;
+  /** CAR (espacios de carro y llaves) o MOTORCYCLE (espacios de moto y cascos). */
+  category?: 'CAR' | 'MOTORCYCLE' | string;
+  /** true = tipo agregado por el parqueadero; false = uno de los 4 basicos. */
+  custom?: boolean;
+  /** false = no tiene placa (bicicletas...): se registra y se busca por la cédula del dueño. */
+  requiresPlate?: boolean;
 };
 
 export type PricingCatalog = { rules: PricingRule[] };
@@ -124,7 +133,8 @@ export type MonthlySubscription = {
   customerName: string;
   customerDocument?: string;
   customerPhone?: string;
-  plate: string;
+  /** null en vehículos sin placa: la mensualidad se identifica por la cédula y el tipo. */
+  plate: string | null;
   vehicleType: string;
   amount: number;
   paymentMethod?: string;

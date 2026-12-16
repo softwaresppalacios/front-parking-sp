@@ -2,6 +2,7 @@ import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { GATEWAY_URL } from '../api/api.config';
 import { PricingRule, Schedule } from '../models';
+import type { IconName } from '../../shared/components/icon/icons';
 
 export function tenantIdFromRoute(route: ActivatedRoute): string {
   let current: ActivatedRoute | null = route;
@@ -19,42 +20,98 @@ export function tenantHeaders(tenantId: string) {
 
 /** Formato de pesos del prototipo: $87.000 */
 export function money(value: number | string | null | undefined) {
-  return '$' + Math.round(Number(value) || 0).toLocaleString('es-CO');
+  return '$' + thousands(value);
 }
 
-/** Formato compacto para tarjetas: $1.24M, $240K, $1.815 */
+/** 1500000 -> "1.500.000": punto de miles siempre, tambien en 4 cifras (algunos navegadores dejan "5000" con es-CO). */
+export function thousands(value: number | string | null | undefined) {
+  const amount = Math.round(Number(value) || 0);
+  return (amount < 0 ? '-' : '') + String(Math.abs(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/**
+ * Formato para tarjetas: el valor completo con puntos ($240.000, $1.815.000) y, solo desde
+ * 10 millones, abreviado con coma decimal para que quepa ($12,45 M).
+ */
 export function compactMoney(value: number) {
   const amount = Math.round(Number(value) || 0);
-  if (amount >= 1_000_000) return '$' + trimDecimals(amount / 1_000_000) + 'M';
-  if (amount >= 100_000) return '$' + Math.round(amount / 1000) + 'K';
+  if (Math.abs(amount) >= 10_000_000) return '$' + trimDecimals(amount / 1_000_000) + ' M';
   return money(amount);
 }
 
 function trimDecimals(value: number) {
-  return value.toFixed(2).replace(/\.?0+$/, '');
+  return value.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
 }
 
-export type VehicleMeta = { emoji: string; cls: string; short: string; label: string };
+export type VehicleMeta = { icon: IconName; cls: string; short: string; label: string };
 
 const VEHICLES: Record<string, VehicleMeta> = {
-  CAR: { emoji: '🚗', cls: 'carro', short: 'Carro', label: 'Carro Normal' },
-  MOTORCYCLE: { emoji: '🏍', cls: 'moto', short: 'Moto', label: 'Moto' },
-  HEAVY: { emoji: '🚚', cls: 'pesado', short: 'Pesado', label: 'Carga Pesada' },
-  BICYCLE: { emoji: '🚲', cls: 'bici', short: 'Bici', label: 'Bicicleta' }
+  CAR: { icon: 'car', cls: 'carro', short: 'Carro', label: 'Carro Normal' },
+  MOTORCYCLE: { icon: 'motorbike', cls: 'moto', short: 'Moto', label: 'Moto' },
+  HEAVY: { icon: 'truck', cls: 'pesado', short: 'Pesado', label: 'Carga Pesada' },
+  BICYCLE: { icon: 'bike', cls: 'bici', short: 'Bici', label: 'Bicicleta' }
 };
 
-export const VEHICLE_TYPES = ['CAR', 'HEAVY', 'MOTORCYCLE', 'BICYCLE'];
+/**
+ * Tipos activos del parqueadero, en orden. Empieza con los 4 basicos y se reemplaza con el catalogo de
+ * pricing-service (registerVehicleTypes). Se modifica en el mismo arreglo para que las pantallas que lo
+ * referencian vean los tipos agregados o eliminados sin recargar.
+ */
+export const VEHICLE_TYPES: string[] = ['CAR', 'HEAVY', 'MOTORCYCLE', 'BICYCLE'];
+
+/** Tipos agregados por el parqueadero (incluye los ya eliminados, para que el historial muestre su nombre). */
+const CUSTOM_VEHICLES: Record<string, VehicleMeta & { category: string }> = {};
+
+/** Carga el catalogo del parqueadero: nombres y categoria (como carro o como moto) de cada tipo. */
+export function registerVehicleTypes(rules: { vehicleType: string; displayName: string; category?: string | null; custom?: boolean; requiresPlate?: boolean | null }[]) {
+  for (const rule of rules) {
+    if (rule.requiresPlate !== undefined && rule.requiresPlate !== null) PLATE_REQUIRED[rule.vehicleType] = rule.requiresPlate;
+    if (VEHICLES[rule.vehicleType]) continue;
+    const moto = rule.category === 'MOTORCYCLE';
+    CUSTOM_VEHICLES[rule.vehicleType] = { icon: moto ? 'scooter' : 'car-suv', cls: moto ? 'moto' : 'carro', short: rule.displayName, label: rule.displayName, category: moto ? 'MOTORCYCLE' : 'CAR' };
+  }
+  if (rules.length) VEHICLE_TYPES.splice(0, VEHICLE_TYPES.length, ...rules.map(rule => rule.vehicleType));
+}
+
+/** Si cada tipo tiene placa, segun el catalogo cargado. */
+const PLATE_REQUIRED: Record<string, boolean> = {};
+
+/** Si el tipo tiene placa. Los sin placa (por defecto la bicicleta) se registran y se buscan por la cédula del dueño. */
+export function requiresPlate(type: string) {
+  return PLATE_REQUIRED[type] ?? type !== 'BICYCLE';
+}
+
+/** Placa del vehículo, o "Sin placa · CC 123" para los tipos que se identifican por la cédula. */
+export function vehicleIdLabel(plate: string | null | undefined, document?: string | null) {
+  if (plate) return displayPlate(plate);
+  return document ? `Sin placa · CC ${document}` : 'Sin placa';
+}
+
+/** CAMIONETA_4X4 -> Camioneta 4x4 (tipos que no estan en el catalogo cargado). */
+function humanizeType(type: string) {
+  const text = (type || '').replace(/_/g, ' ').toLowerCase();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'Vehículo';
+}
 
 export function vehicleMeta(type: string): VehicleMeta {
-  return VEHICLES[type] || VEHICLES['CAR'];
+  if (VEHICLES[type]) return VEHICLES[type];
+  if (CUSTOM_VEHICLES[type]) return CUSTOM_VEHICLES[type];
+  const label = humanizeType(type);
+  return { icon: 'car', cls: 'carro', short: label, label };
 }
 
 export function vehicleLabel(type: string) {
   return vehicleMeta(type).label;
 }
 
+/** Se parquea en espacios de moto y guarda cascos: moto, bicicleta y los tipos creados "como moto". */
 export function usesCompactSpace(type: string) {
-  return type === 'MOTORCYCLE' || type === 'BICYCLE';
+  return type === 'MOTORCYCLE' || type === 'BICYCLE' || CUSTOM_VEHICLES[type]?.category === 'MOTORCYCLE';
+}
+
+/** Cascos que puede dejar: la bicicleta uno, las motos y los tipos "como moto" hasta dos. */
+export function maxHelmetsFor(type: string) {
+  return type === 'BICYCLE' ? 1 : 2;
 }
 
 export function dayLabel(day: string) {
@@ -197,10 +254,10 @@ export function estimateAmount(rule: PricingRule | undefined, minutes: number): 
 }
 
 /** Etiqueta del metodo de pago. DIGITAL es el nombre anterior de ONLINE. */
-export function paymentMethodMeta(method: string | null | undefined) {
-  if (method === 'ONLINE' || method === 'DIGITAL') return { label: 'En línea', icon: '🌐', cls: 'blue' };
-  if (method === 'CASH') return { label: 'Efectivo', icon: '💵', cls: 'green' };
-  return { label: '—', icon: '', cls: '' };
+export function paymentMethodMeta(method: string | null | undefined): { label: string; icon: IconName | null; cls: string } {
+  if (method === 'ONLINE' || method === 'DIGITAL') return { label: 'En línea', icon: 'world', cls: 'blue' };
+  if (method === 'CASH') return { label: 'Efectivo', icon: 'cash', cls: 'green' };
+  return { label: '—', icon: null, cls: '' };
 }
 
 export function whatsappUrl(phone: string | null | undefined, text: string) {
@@ -208,24 +265,6 @@ export function whatsappUrl(phone: string | null | undefined, text: string) {
   if (digits.length === 10) digits = `57${digits}`;
   const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(text)}`;
-}
-
-/** Descarga un CSV que Excel abre directamente (separador ; y BOM UTF-8). */
-export function downloadCsv(filename: string, rows: (string | number)[][]) {
-  const escape = (value: string | number) => {
-    const text = String(value ?? '');
-    return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const content = '﻿' + rows.map(row => row.map(escape).join(';')).join('\r\n');
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function readStorage<T>(key: string, fallback: T): T {

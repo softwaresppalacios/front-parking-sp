@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Ticket } from '../models';
 import { ParkingContextService } from '../state/parking-context.service';
-import { displayPlate, hhmm, money, readStorage, vehicleMeta, writeStorage } from '../utils';
+import { hhmm, money, readStorage, vehicleIdLabel, vehicleMeta, writeStorage } from '../utils';
 
 const AUTO_PRINT_KEY = 'sp_print_ticket_on_entry';
 
@@ -75,7 +75,7 @@ export class TicketPrinterService {
       .filter(Boolean).map(line => `<div>${this.escape(line)}</div>`).join('');
 
     return `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Ticket ${this.escape(displayPlate(ticket.plate))}</title>
+<html lang="es"><head><meta charset="utf-8"><title>Ticket ${this.escape(vehicleIdLabel(ticket.plate, ticket.driverDocument))}</title>
 <style>
   @page { size: 80mm auto; margin: 3mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -100,7 +100,7 @@ export class TicketPrinterService {
   </div>
   <div class="sep"></div>
   <div class="center muted">TICKET DE ENTRADA</div>
-  <div class="plate">${this.escape(displayPlate(ticket.plate))}</div>
+  <div class="plate">${this.escape(ticket.plate ? vehicleIdLabel(ticket.plate) : 'SIN PLACA')}</div>
   ${rows.map(([key, value]) => `<div class="row"><span>${this.escape(key)}</span><span>${this.escape(value)}</span></div>`).join('')}
   ${rate ? `<div class="sep"></div><div class="note">${this.escape(rate)}</div>` : ''}
   <div class="sep"></div>

@@ -6,7 +6,9 @@ import { ActivatedRoute } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuditEntry, AuditPage } from '../../../core/models';
 import { ToastService } from '../../../core/ui/toast.service';
-import { apiErrorMessage, dateKey, downloadCsv, hhmm, shortDate, tenantHeaders, tenantIdFromRoute } from '../../../core/utils';
+import { apiErrorMessage, dateKey, hhmm, shortDate, tenantHeaders, tenantIdFromRoute } from '../../../core/utils';
+import { downloadExcel } from '../../../core/utils/excel';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Filters = { from: string; to: string; action: string; actor: string; q: string };
 
@@ -22,17 +24,24 @@ export const AUDIT_ACTIONS: Record<string, { label: string; cls: string }> = {
   CASH_OPEN: { label: 'Apertura de caja', cls: 'blue' },
   CASH_CLOSE: { label: 'Cierre de caja', cls: 'blue' },
   TARIFF_UPDATE: { label: 'Tarifa modificada', cls: 'amber' },
+  VEHICLE_TYPE_CREATE: { label: 'Tipo de vehículo agregado', cls: 'green' },
+  VEHICLE_TYPE_DELETE: { label: 'Tipo de vehículo eliminado', cls: 'red' },
   BRANCH_UPDATE: { label: 'Configuración de sede', cls: 'amber' },
   MEMBER_ADD: { label: 'Usuario agregado', cls: 'green' },
   MEMBER_UPDATE: { label: 'Usuario modificado', cls: 'amber' },
   MEMBER_REMOVE: { label: 'Usuario retirado', cls: 'red' },
-  MEMBER_RESET_PASSWORD: { label: 'Clave restablecida', cls: 'red' }
+  MEMBER_RESET_PASSWORD: { label: 'Clave restablecida', cls: 'red' },
+  RECHARGE_REQUEST: { label: 'Recarga solicitada', cls: 'amber' },
+  RECHARGE_APPROVED: { label: 'Recarga aprobada', cls: 'green' },
+  RECHARGE_REJECTED: { label: 'Recarga rechazada', cls: 'red' },
+  CODE_REDEEM: { label: 'Código canjeado', cls: 'green' },
+  BALANCE_ADJUST: { label: 'Ajuste de saldo', cls: 'amber' }
 };
 
 @Component({
   selector: 'audit-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './audit-page.component.html'
 })
 export class AuditPageComponent {
@@ -63,7 +72,7 @@ export class AuditPageComponent {
       next: page => {
         this.page.set(page);
         this.loading.set(false);
-        if (announce) this.toast.ok(`${page.entries.length} registros encontrados`, '⌕');
+        if (announce) this.toast.ok(`${page.entries.length} registros encontrados`, 'search');
       },
       error: err => {
         const message = apiErrorMessage(err, 'No se pudo consultar la auditoría');
@@ -82,14 +91,15 @@ export class AuditPageComponent {
   exportCsv() {
     const entries = this.page()?.entries ?? [];
     if (!entries.length) { this.toast.err('No hay registros para exportar'); return; }
-    downloadCsv(`auditoria_${this.form.from}_${this.form.to}.csv`, [
+    downloadExcel(`auditoria_${this.form.from}_${this.form.to}`, [
       ['Fecha', 'Hora', 'Usuario', 'Acción', 'Referencia', 'Detalle', 'Origen'],
       ...entries.map(entry => [
         dateKey(entry.createdAt), hhmm(entry.createdAt), entry.actor || '', this.actionMeta(entry.action).label,
         entry.entityRef || '', entry.details || '', entry.source || ''
       ])
-    ]);
-    this.toast.ok('Auditoría exportada a Excel (CSV)', '📊');
+    ], { sheetName: 'Auditoría' })
+      .then(() => this.toast.ok('Auditoría exportada a Excel', 'file-spreadsheet'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   actionMeta(action: string) {

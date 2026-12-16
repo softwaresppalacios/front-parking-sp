@@ -52,3 +52,16 @@ export const guestGuard: CanActivateFn = () => {
   const router = inject(Router);
   return auth.ensureSession().pipe(map(ok => ok ? router.createUrlTree([auth.homeUrl()]) : true));
 };
+
+/** Panel del super administrador: solo para cuentas marcadas como administradoras de la plataforma. */
+export const platformAdminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.ensureSession().pipe(
+    map(ok => {
+      if (!ok) return router.createUrlTree(['/login'], { queryParams: { volver: '/admin' } });
+      if (auth.mustChangePassword()) return router.createUrlTree([CHANGE_PASSWORD_URL]);
+      return auth.isPlatformAdmin() ? true : router.createUrlTree([auth.homeUrl()]);
+    })
+  );
+};

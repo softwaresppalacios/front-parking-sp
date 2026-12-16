@@ -8,9 +8,11 @@ import { Report, ReportPayment } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, compactMoney, dateKey, displayPlate, downloadCsv, durationText, hhmm, minutesBetween, money, parseDateKey,
-  paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta
+  apiErrorMessage, compactMoney, dateKey, displayPlate, durationText, hhmm, minutesBetween, money, parseDateKey,
+  paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta, VEHICLE_TYPES
 } from '../../../core/utils';
+import { downloadExcel } from '../../../core/utils/excel';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Filters = { from: string; to: string; type: string };
 
@@ -27,7 +29,7 @@ const CHART_DAYS = 31;
 @Component({
   selector: 'reports-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './reports-page.component.html'
 })
 export class ReportsPageComponent {
@@ -60,7 +62,8 @@ export class ReportsPageComponent {
     const total = Math.max(1, rows.reduce((sum, row) => sum + Number(row.revenue || 0), 0));
     return rows.map(row => ({
       ...row,
-      label: `${vehicleMeta(row.vehicleType).emoji} ${vehicleMeta(row.vehicleType).short}s`,
+      label: `${vehicleMeta(row.vehicleType).short}s`,
+      icon: vehicleMeta(row.vehicleType).icon,
       pct: Math.round(Number(row.revenue || 0) / total * 100),
       ...(TYPE_STYLE[row.vehicleType] ?? TYPE_STYLE['CAR'])
     }));
@@ -85,7 +88,7 @@ export class ReportsPageComponent {
       next: report => {
         this.report.set(report);
         this.loading.set(false);
-        if (announce) this.toast.ok(`${report.totals.entries} entradas y ${report.payments.length} cobros en el período`, '↗');
+        if (announce) this.toast.ok(`${report.totals.entries} entradas y ${report.payments.length} cobros en el período`, 'chart-line');
       },
       error: err => {
         const message = apiErrorMessage(err, 'No se pudo generar el reporte');
@@ -101,7 +104,7 @@ export class ReportsPageComponent {
   exportCsv() {
     const report = this.report();
     if (!report?.payments.length) { this.toast.err('No hay cobros para exportar en el período'); return; }
-    downloadCsv(`reporte_${report.from}_${report.to}.csv`, [
+    downloadExcel(`reporte_${report.from}_${report.to}`, [
       ['Fecha', 'Hora', 'Concepto', 'Placa', 'Tipo', 'Entrada', 'Salida', 'Tiempo', 'Método', 'Valor', 'Cobró', 'Descripción'],
       ...report.payments.map(row => [
         dateKey(row.paidAt), hhmm(row.paidAt), row.concept === 'MONTHLY' ? 'Mensualidad' : 'Parqueo',
@@ -109,8 +112,9 @@ export class ReportsPageComponent {
         row.checkedInAt ? hhmm(row.checkedInAt) : '', row.checkedOutAt ? hhmm(row.checkedOutAt) : '', this.duration(row),
         paymentMethodMeta(row.method).label, Number(row.amount) || 0, row.registeredByName || '', row.description || ''
       ])
-    ]);
-    this.toast.ok('Reporte exportado a Excel (CSV)', '📊');
+    ], { sheetName: 'Cobros', moneyColumns: ['Valor'] })
+      .then(() => this.toast.ok('Reporte exportado a Excel', 'file-spreadsheet'))
+      .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
   rangeLabel() {
@@ -125,6 +129,8 @@ export class ReportsPageComponent {
 
   methodMeta = paymentMethodMeta;
   meta = vehicleMeta;
+  /** Tipos activos del parqueadero (incluye los agregados en Configuracion). */
+  vehicleTypes = VEHICLE_TYPES;
   money = money;
   compact = compactMoney;
   hhmm = hhmm;
