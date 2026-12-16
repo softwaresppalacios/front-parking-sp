@@ -565,6 +565,10 @@ a.btn-secondary{text-decoration:none;display:inline-flex;align-items:center;gap:
 
 /* ══ TIPOS DE VEHICULO (Configuracion → Tarifas) ══ */
 .type-cat{font-size:10px;color:var(--text3);font-family:var(--fm);margin-top:4px;line-height:1.3;}
+.cfg-subtitle{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);}
+.cfg-subtitle:first-child{border-top:0;padding-top:0;}
+.toggle-row .toggle-sub{display:block;font-size:10.5px;color:var(--text3);font-family:var(--fm);margin-top:2px;}
+.toggle-row > span:first-child .sp-icon{margin-right:4px;}
 .row-actions{white-space:nowrap;}
 .row-actions .btn+.btn{margin-left:6px;}
 .btn.icon-btn{padding-left:9px;padding-right:9px;font-size:14px;line-height:1;}

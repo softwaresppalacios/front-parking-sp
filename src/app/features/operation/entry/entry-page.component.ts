@@ -10,7 +10,7 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { TicketPrinterService } from '../../../core/ui/ticket-printer.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
-  apiErrorMessage, VEHICLE_TYPES, cleanPlate, displayPlate, formatPlate, requiresPlate, vehicleIdLabel, hhmm, shortDate, tenantHeaders, tenantIdFromRoute, usesCompactSpace, maxHelmetsFor, vehicleMeta, whatsappUrl
+  apiErrorMessage, VEHICLE_TYPES, cleanPlate, displayPlate, formatPlate, requiresPlate, vehicleIdLabel, hhmm, shortDate, tenantHeaders, tenantIdFromRoute, usesCompactSpace, usesKeySlot, maxHelmetsFor, vehicleMeta, whatsappUrl
 } from '../../../core/utils';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
@@ -43,6 +43,8 @@ export class EntryPageComponent {
   /** Un casillero por casco: una moto puede dejar hasta 2 cascos. */
   selectedHelmetLockers: string[] = [];
   monthlyUuid = '';
+  /** Espacio pedido desde el mapa del Dashboard (?slot=P03): su zona dice el tipo de vehiculo. */
+  private pendingSlot = '';
   sendWhatsapp = true;
   previewCode = this.randomCode();
   now = new Date();
@@ -68,16 +70,14 @@ export class EntryPageComponent {
     const clock = window.setInterval(() => { this.now = new Date(); }, 15_000);
     inject(DestroyRef).onDestroy(() => window.clearInterval(clock));
     const slot = this.route.snapshot.queryParamMap.get('slot');
-    if (slot) {
-      this.vehicleType = slot.startsWith('M') ? 'MOTORCYCLE' : 'CAR';
-      this.selectedSpace = slot;
-    }
+    if (slot) this.pendingSlot = slot.toUpperCase();
   }
 
   loadBoard() {
     this.http.get<ResourceBoard>(`${API.operation}/resources/board`, tenantHeaders(this.tenantId)).subscribe({
       next: board => {
         this.board.set(board);
+        if (this.pendingSlot) this.applyPendingSlot();
         // Si el tipo se eligio antes de que llegara el tablero, se preselecciona ahora.
         if (this.vehicleType && !this.selectedSpace) this.preselectSpace();
       },
@@ -85,18 +85,34 @@ export class EntryPageComponent {
     });
   }
 
+  /** Espacios de la zona del tipo elegido (cada tipo de vehiculo tiene la suya). */
   spaces(): Resource[] {
-    if (!this.context.manageResources()) return [];
+    if (!this.context.manageResources() || !this.vehicleType) return [];
     const board = this.board();
-    const items = usesCompactSpace(this.vehicleType) ? board?.motorcycleSpaces : board?.carSpaces;
-    return this.sorted(items || []);
+    const group = board?.spaceGroups?.find(item => item.vehicleType === this.vehicleType);
+    if (group) return this.sorted(group.spaces);
+    // Servidor anterior a las zonas por tipo.
+    if (board && !board.spaceGroups) return this.sorted((usesCompactSpace(this.vehicleType) ? board.motorcycleSpaces : board.carSpaces) || []);
+    return [];
   }
   freeSpaces() { return this.spaces().filter(item => !this.isTaken(item)).length; }
-  spaceKind() { return usesCompactSpace(this.vehicleType) ? 'motos' : 'carros'; }
+  spaceKind() { return this.context.vehicleName(this.vehicleType).toLowerCase(); }
+
+  /** Espacio elegido en el mapa: se selecciona con el tipo de vehiculo de su zona. */
+  private applyPendingSlot() {
+    const code = this.pendingSlot;
+    this.pendingSlot = '';
+    const group = this.board()?.spaceGroups?.find(item => item.spaces.some(space => space.code === code));
+    const type = group?.vehicleType ?? (code.startsWith('M') ? 'MOTORCYCLE' : 'CAR');
+    if (!this.vehicleTypes.includes(type)) return;
+    this.vehicleType = type;
+    this.onTypeChange();
+    this.selectedSpace = code;
+  }
   keySlots() { return this.sorted(this.board()?.keySlots || []); }
   helmetLockers() { return this.sorted(this.board()?.helmetLockers || []); }
   isTaken(item: Resource) { return item.occupied || item.reserved; }
-  showsKeySlots() { return this.context.manageResources() && !usesCompactSpace(this.vehicleType); }
+  showsKeySlots() { return this.context.manageResources() && !!this.vehicleType && usesKeySlot(this.vehicleType); }
   showsHelmetLockers() { return this.context.manageResources() && usesCompactSpace(this.vehicleType); }
 
   pick(kind: 'space' | 'key' | 'helmet', item: Resource) {
@@ -205,6 +221,8 @@ export class EntryPageComponent {
   typeOption(type: string) { return this.context.vehicleName(type); }
   typeLabel() { return this.vehicleType ? this.typeOption(this.vehicleType) : '—'; }
   keyText() { return this.showsHelmetLockers() ? this.helmetText() : (this.selectedKeySlot || '—'); }
+  /** Tipo con zona de espacios en este parqueadero. */
+  hasOwnSpaces() { return this.spaces().length > 0; }
   helmetText() { return this.selectedHelmetLockers.join(', ') || '—'; }
   ticketCode() { return this.lastTicket() && !this.plate ? this.codeFor(this.lastTicket()!.ticket) : this.previewCode; }
   fecha() { return this.now.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }); }
@@ -233,10 +251,11 @@ export class EntryPageComponent {
       this.toast.err(`${this.context.vehicleName(this.vehicleType)} no tiene placa: ingrese la cédula del dueño`); return;
     }
     if (!this.phone || this.phone.replace(/\D/g, '').length < 7) { this.toast.err('Ingrese el celular del conductor'); return; }
-    if (this.context.manageResources() && !this.selectedSpace) {
-      this.toast.err(this.spaces().length
-        ? `No hay espacios de ${this.spaceKind()} libres: seleccione uno o espere una salida`
-        : `El parqueadero no tiene espacios de ${this.spaceKind()} configurados`);
+    // Un tipo sin espacios propios entra sin espacio; con zona, hay que elegir uno libre.
+    if (this.context.manageResources() && !this.selectedSpace && this.spaces().length) {
+      this.toast.err(this.freeSpaces()
+        ? 'Seleccione el espacio del vehículo'
+        : `No hay espacios libres para ${this.spaceKind()}: espere una salida`);
       return;
     }
 
@@ -359,7 +378,7 @@ export class EntryPageComponent {
   private errorMessage(err: { status?: number; error?: { message?: string } }) {
     // Los conflictos en español (cédula con vehículo adentro, mensualidad no vigente) se muestran tal cual.
     const message = err?.error?.message || '';
-    if (err?.status === 409 && /cédula|mensualidad/i.test(message)) return message;
+    if (err?.status === 409 && /cédula|mensualidad|espacios libres/i.test(message)) return message;
     if (err?.status === 409) return 'El vehículo ya tiene un ticket activo o el espacio no está disponible';
     if (err?.status === 0) return 'No hay conexión con el servicio de operación';
     return apiErrorMessage(err, 'No se pudo registrar la entrada');

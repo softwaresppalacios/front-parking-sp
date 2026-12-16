@@ -29,26 +29,18 @@
     <div class="card">
       <div class="card-title">Mapa de Ocupación — Tiempo Real</div>
       <ng-container *ngIf="context.manageResources(); else unmanagedMap">
-        <div class="zone-label"><sp-icon name="car"></sp-icon> Zona Carros ({{ carSlots().length }} espacios)</div>
-        <div class="slots-grid">
-          <div class="slot {{ slot.state }}" *ngFor="let slot of carSlots()" (click)="openSlot(slot)"
-               [title]="slot.state === 'libre' ? 'Registrar entrada en ' + slot.code : 'Registrar salida de ' + slot.plate">
-            <div class="slot-num">{{ slot.code }}</div>
-            <div class="slot-icon"><sp-icon [name]="slot.icon"></sp-icon></div>
-            <div class="slot-plate" *ngIf="slot.plate">{{ slot.plate }}</div>
+        <ng-container *ngFor="let zone of zones()">
+          <div class="zone-label"><sp-icon [name]="zone.icon"></sp-icon> Zona {{ zone.label }} ({{ zone.slots.length }} {{ zone.slots.length === 1 ? 'espacio' : 'espacios' }} · {{ freeIn(zone) }} {{ freeIn(zone) === 1 ? 'libre' : 'libres' }})</div>
+          <div class="slots-grid">
+            <div class="slot {{ slot.state }}" *ngFor="let slot of zone.slots" (click)="openSlot(slot)"
+                 [title]="slot.state === 'libre' ? 'Registrar entrada en ' + slot.code : 'Registrar salida de ' + slot.plate">
+              <div class="slot-num">{{ slot.code }}</div>
+              <div class="slot-icon"><sp-icon [name]="slot.icon"></sp-icon></div>
+              <div class="slot-plate" *ngIf="slot.plate">{{ slot.plate }}</div>
+            </div>
           </div>
-          <div class="empty-note" *ngIf="!carSlots().length">Sin espacios de carro configurados.</div>
-        </div>
-        <div class="zone-label"><sp-icon name="motorbike"></sp-icon> Zona Motos ({{ motoSlots().length }} espacios)</div>
-        <div class="slots-grid">
-          <div class="slot {{ slot.state }}" *ngFor="let slot of motoSlots()" (click)="openSlot(slot)"
-               [title]="slot.state === 'libre' ? 'Registrar entrada en ' + slot.code : 'Registrar salida de ' + slot.plate">
-            <div class="slot-num">{{ slot.code }}</div>
-            <div class="slot-icon"><sp-icon [name]="slot.icon"></sp-icon></div>
-            <div class="slot-plate" *ngIf="slot.plate">{{ slot.plate }}</div>
-          </div>
-          <div class="empty-note" *ngIf="!motoSlots().length">Sin espacios de moto configurados.</div>
-        </div>
+        </ng-container>
+        <div class="empty-note" *ngIf="board() && !zones().length">Sin espacios configurados. Defínelos por tipo de vehículo en Configuración.</div>
         <div class="map-legend">
           <div class="leg-item"><div class="leg-dot libre"></div>Libre</div>
           <div class="leg-item"><div class="leg-dot ocupado"></div>Ocupado</div>

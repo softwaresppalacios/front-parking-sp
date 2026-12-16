@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { Component, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { API } from '../../../core/api/api.config';
 import { AuthService } from '../../../core/auth/auth.service';
-import { BranchConfiguration, PricingRule, Schedule } from '../../../core/models';
+import { BranchConfiguration, PricingCatalog, PricingRule, Schedule } from '../../../core/models';
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DeleteTenantDialogComponent } from '../../../core/ui/delete-tenant-dialog.component';
@@ -50,6 +51,8 @@ export class ConfigPageComponent {
   savingRule = signal(false);
   /** Tipo que se esta eliminando (deshabilita su boton mientras responde el servidor). */
   deletingType = signal<string | null>(null);
+  /** Espacios por tipo editados en la seccion de capacidad y aun sin guardar (codigo -> cantidad). */
+  spaceDraft = signal<Record<string, number>>({});
 
   constructor() {
     // Copia editable de la configuracion de la sede cada vez que llega del backend.
@@ -83,6 +86,48 @@ export class ConfigPageComponent {
     this.setField(field, Math.max(0, Math.floor(Number(value) || 0)));
   }
 
+  /**
+   * Espacios guardados del tipo. Carro y moto que nunca se configuraron por tipo muestran la capacidad que
+   * tenia la sede (es la que sigue usando el servidor hasta que se guarde).
+   */
+  savedSpaces(rule: PricingRule) {
+    if (rule.spaceCapacity !== null && rule.spaceCapacity !== undefined) return rule.spaceCapacity;
+    if (rule.vehicleType === 'CAR') return this.context.branch()?.carCapacity ?? 0;
+    if (rule.vehicleType === 'MOTORCYCLE') return this.context.branch()?.motorcycleCapacity ?? 0;
+    return 0;
+  }
+
+  /** Valor del campo de espacios de un tipo: el editado o el guardado. */
+  spaceValue(rule: PricingRule) {
+    return this.spaceDraft()[rule.vehicleType] ?? this.savedSpaces(rule);
+  }
+
+  setSpaces(type: string, value: string | number) {
+    this.spaceDraft.update(draft => ({ ...draft, [type]: this.toSpaces(value) }));
+  }
+
+  totalSpaces() {
+    return this.context.rules().reduce((sum, rule) => sum + this.spaceValue(rule), 0);
+  }
+
+  toSpaces(value: string | number | null | undefined) {
+    return Math.min(500, Math.max(0, Math.floor(Number(value) || 0)));
+  }
+
+  /** Si el tipo deja las llaves en el tablero (sin dato: los que no guardan casco). */
+  keysOf(rule: PricingRule) {
+    return rule.usesKeySlot ?? this.categoryOf(rule) !== 'MOTORCYCLE';
+  }
+
+  /** Si guarda cascos: moto, bicicleta y los tipos agregados con casilleros de casco. */
+  helmetsOf(rule: PricingRule) {
+    return this.categoryOf(rule) === 'MOTORCYCLE';
+  }
+
+  private categoryOf(rule: PricingRule) {
+    return rule.category ?? (['MOTORCYCLE', 'BICYCLE'].includes(rule.vehicleType) ? 'MOTORCYCLE' : 'CAR');
+  }
+
   setSchedule(index: number, patch: Partial<Schedule>) {
     this.draft.update(config => {
       if (!config) return config;
@@ -105,7 +150,12 @@ export class ConfigPageComponent {
     const config = this.draft();
     if (!config) return;
     if (!config.name?.trim()) { this.toast.err('Ingrese el nombre del parqueadero'); return; }
-    this.save(this.savingBranch, 'Datos del establecimiento guardados');
+    // Los espacios de cada tipo se guardan en el catalogo de tipos (pricing); llaves y cascos, en la sede.
+    const rules = this.context.rules();
+    const capacities = Object.fromEntries(rules.map(rule => [rule.vehicleType, this.spaceValue(rule)]));
+    this.save(this.savingBranch, 'Datos y espacios guardados', rules.length
+      ? () => this.http.put<PricingCatalog>(`${API.pricing}/pricing/spaces`, { capacities }, tenantHeaders(this.tenantId))
+      : undefined);
   }
 
   saveSchedule() {
@@ -122,6 +172,7 @@ export class ConfigPageComponent {
   newType() {
     this.editing.set({
       vehicleType: '', displayName: '', category: 'CAR', custom: true, requiresPlate: true, pricingModel: 'PROGRESSIVE',
+      spaceCapacity: 0, usesKeySlot: true,
       hourlyAmount: null, additionalHourAmount: null, flatAmount: null, dayAmount: null, applyDailyCap: false,
       fractionMinutes: 30, lostTicketFee: null, active: true
     });
@@ -132,9 +183,14 @@ export class ConfigPageComponent {
     return rule.requiresPlate ?? rule.vehicleType !== 'BICYCLE';
   }
 
-  categoryLabel(rule: PricingRule) {
-    return (rule.category ?? (['MOTORCYCLE', 'BICYCLE'].includes(rule.vehicleType) ? 'MOTORCYCLE' : 'CAR')) === 'MOTORCYCLE'
-      ? 'Espacios de moto · cascos' : 'Espacios de carro · llaves';
+  /** Resumen del tipo en la tabla: sus espacios y si usa llaves o cascos. */
+  featuresLabel(rule: PricingRule) {
+    const spaces = this.savedSpaces(rule);
+    return [
+      spaces ? `${spaces} ${spaces === 1 ? 'espacio' : 'espacios'}` : 'Sin espacios propios',
+      this.keysOf(rule) ? 'llaves' : '',
+      this.helmetsOf(rule) ? 'cascos' : ''
+    ].filter(Boolean).join(' · ');
   }
 
   /** Elimina (desactiva) un tipo. El servidor lo rechaza si hay vehiculos adentro o mensualidades vigentes. */
@@ -172,6 +228,8 @@ export class ConfigPageComponent {
         displayName: rule.displayName.trim(),
         category: rule.category,
         requiresPlate: this.hasPlate(rule),
+        spaceCapacity: this.toSpaces(rule.spaceCapacity ?? 0),
+        usesKeySlot: this.keysOf(rule),
         pricingModel: rule.pricingModel,
         flatAmount: normalizeAmount(rule.flatAmount),
         hourlyAmount: normalizeAmount(rule.hourlyAmount),
@@ -182,6 +240,7 @@ export class ConfigPageComponent {
       }, tenantHeaders(this.tenantId)).subscribe({
         next: saved => {
           this.context.setRule(saved);
+          this.dropSpaceDraft(saved.vehicleType);
           this.editing.set(null);
           this.savingRule.set(false);
           this.toast.ok(`Tipo "${saved.displayName}" agregado. Ya aparece al registrar entradas y mensualidades`);
@@ -207,10 +266,14 @@ export class ConfigPageComponent {
       lostTicketFee: normalizeAmount(rule.lostTicketFee),
       active: rule.active !== false,
       category: rule.custom ? rule.category : null,
-      requiresPlate: this.hasPlate(rule)
+      requiresPlate: this.hasPlate(rule),
+      // Sin tocar el campo, carro y moto conservan la capacidad anterior de la sede (null = no cambia).
+      spaceCapacity: rule.spaceCapacity ?? null,
+      usesKeySlot: this.keysOf(rule)
     }, tenantHeaders(this.tenantId)).subscribe({
       next: saved => {
         this.context.setRule(saved);
+        this.dropSpaceDraft(saved.vehicleType);
         this.editing.set(null);
         this.savingRule.set(false);
         this.toast.ok(`Tarifa de ${saved.displayName} actualizada`);
@@ -219,6 +282,14 @@ export class ConfigPageComponent {
         this.savingRule.set(false);
         this.toast.err(apiErrorMessage(err, 'No se pudo guardar la tarifa'));
       }
+    });
+  }
+
+  private dropSpaceDraft(type: string) {
+    this.spaceDraft.update(draft => {
+      const rest = { ...draft };
+      delete rest[type];
+      return rest;
     });
   }
 
@@ -247,7 +318,8 @@ export class ConfigPageComponent {
   meta = vehicleMeta;
   money = money;
 
-  private save(state: WritableSignal<boolean>, message: string) {
+  /** Guarda la sede; si se indica, despues guarda los espacios por tipo (then) y actualiza el catalogo. */
+  private save(state: WritableSignal<boolean>, message: string, then?: () => Observable<PricingCatalog>) {
     const config = this.draft();
     const branchUuid = this.context.branchUuid();
     if (!config || !branchUuid) return;
@@ -257,8 +329,9 @@ export class ConfigPageComponent {
       nit: config.nit,
       phone: config.phone,
       address: config.address,
-      carCapacity: config.carCapacity,
-      motorcycleCapacity: config.motorcycleCapacity,
+      // Copia de los espacios de carro y moto, para quien aun lee la capacidad de la sede (app movil anterior).
+      carCapacity: this.typeSpaces('CAR', config.carCapacity),
+      motorcycleCapacity: this.typeSpaces('MOTORCYCLE', config.motorcycleCapacity),
       keyRackCapacity: config.keyRackCapacity,
       helmetLockerCapacity: config.helmetLockerCapacity,
       manageResources: config.manageResources,
@@ -271,14 +344,34 @@ export class ConfigPageComponent {
     }).subscribe({
       next: saved => {
         this.context.setBranch(saved);
-        state.set(false);
-        this.toast.ok(message);
+        if (!then) {
+          state.set(false);
+          this.toast.ok(message);
+          return;
+        }
+        then().subscribe({
+          next: catalog => {
+            this.context.rules.set(catalog.rules || []);
+            this.spaceDraft.set({});
+            state.set(false);
+            this.toast.ok(message);
+          },
+          error: err => {
+            state.set(false);
+            this.toast.err(apiErrorMessage(err, 'Los datos se guardaron, pero no los espacios por tipo de vehículo'));
+          }
+        });
       },
       error: err => {
         state.set(false);
         this.toast.err(apiErrorMessage(err, 'No se pudo guardar la configuración'));
       }
     });
+  }
+
+  private typeSpaces(type: string, fallback: number | undefined) {
+    const rule = this.context.rules().find(item => item.vehicleType === type);
+    return rule ? this.spaceValue(rule) : fallback;
   }
 
   private clone(config: BranchConfiguration): BranchConfiguration {

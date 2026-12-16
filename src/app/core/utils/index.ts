@@ -63,8 +63,9 @@ export const VEHICLE_TYPES: string[] = ['CAR', 'HEAVY', 'MOTORCYCLE', 'BICYCLE']
 const CUSTOM_VEHICLES: Record<string, VehicleMeta & { category: string }> = {};
 
 /** Carga el catalogo del parqueadero: nombres y categoria (como carro o como moto) de cada tipo. */
-export function registerVehicleTypes(rules: { vehicleType: string; displayName: string; category?: string | null; custom?: boolean; requiresPlate?: boolean | null }[]) {
+export function registerVehicleTypes(rules: { vehicleType: string; displayName: string; category?: string | null; custom?: boolean; requiresPlate?: boolean | null; usesKeySlot?: boolean | null }[]) {
   for (const rule of rules) {
+    if (rule.usesKeySlot !== undefined && rule.usesKeySlot !== null) KEY_SLOT[rule.vehicleType] = rule.usesKeySlot;
     if (rule.requiresPlate !== undefined && rule.requiresPlate !== null) PLATE_REQUIRED[rule.vehicleType] = rule.requiresPlate;
     if (VEHICLES[rule.vehicleType]) continue;
     const moto = rule.category === 'MOTORCYCLE';
@@ -104,7 +105,15 @@ export function vehicleLabel(type: string) {
   return vehicleMeta(type).label;
 }
 
-/** Se parquea en espacios de moto y guarda cascos: moto, bicicleta y los tipos creados "como moto". */
+/** Si cada tipo deja llaves en el tablero, segun el catalogo cargado. */
+const KEY_SLOT: Record<string, boolean> = {};
+
+/** Si el tipo deja las llaves en el tablero. Sin dato: los que no guardan casco (carro, carga pesada...). */
+export function usesKeySlot(type: string) {
+  return KEY_SLOT[type] ?? !usesCompactSpace(type);
+}
+
+/** Guarda cascos (e icono de moto): moto, bicicleta y los tipos creados con casilleros de casco. */
 export function usesCompactSpace(type: string) {
   return type === 'MOTORCYCLE' || type === 'BICYCLE' || CUSTOM_VEHICLES[type]?.category === 'MOTORCYCLE';
 }

@@ -51,7 +51,10 @@ export type WhatsappChannel = { enabled: boolean; configured: boolean };
 export type CheckInResponse = { ticket: Ticket; whatsapp: WhatsappStatus | null };
 
 export type Resource = { code: string; kind: string; vehicleType?: string; occupied: boolean; reserved: boolean; assignedPlate?: string };
-export type ResourceBoard = { carSpaces: Resource[]; motorcycleSpaces: Resource[]; keySlots: Resource[]; helmetLockers: Resource[] };
+/** Zona de espacios de un tipo de vehiculo (cada tipo tiene la suya). */
+export type SpaceGroup = { vehicleType: string; displayName: string; spaces: Resource[] };
+/** carSpaces y motorcycleSpaces quedan por compatibilidad; spaceGroups trae la zona de cada tipo. */
+export type ResourceBoard = { carSpaces: Resource[]; motorcycleSpaces: Resource[]; keySlots: Resource[]; helmetLockers: Resource[]; spaceGroups?: SpaceGroup[] };
 export type Schedule = { dayOfWeek: string; openTime: string | null; closeTime: string | null; closed: boolean };
 
 export type DashboardSummary = {
@@ -103,12 +106,18 @@ export type PricingRule = {
   rateIncreaseAmount?: number | null;
   lostTicketFee?: number | null;
   active: boolean;
-  /** CAR (espacios de carro y llaves) o MOTORCYCLE (espacios de moto y cascos). */
+  /** MOTORCYCLE = guarda cascos (y el icono de moto); CAR = no. */
   category?: 'CAR' | 'MOTORCYCLE' | string;
   /** true = tipo agregado por el parqueadero; false = uno de los 4 basicos. */
   custom?: boolean;
   /** false = no tiene placa (bicicletas...): se registra y se busca por la cédula del dueño. */
   requiresPlate?: boolean;
+  /** Espacios propios del tipo. null = nunca configurado (carro y moto usan la capacidad anterior de la sede). */
+  spaceCapacity?: number | null;
+  /** Letras de los codigos de sus espacios: C01, P01, CA01... */
+  spacePrefix?: string | null;
+  /** true = al entrar puede dejar las llaves en el tablero. */
+  usesKeySlot?: boolean;
 };
 
 export type PricingCatalog = { rules: PricingRule[] };

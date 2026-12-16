@@ -12,6 +12,8 @@ import { vehicleIdLabel,
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type SlotView = { code: string; state: 'libre' | 'ocupado' | 'reservado'; icon: IconName; plate: string };
+/** Zona del mapa: los espacios de un tipo de vehiculo. */
+type ZoneView = { vehicleType: string; label: string; icon: IconName; slots: SlotView[] };
 
 @Component({
   selector: 'dashboard-page',
@@ -36,9 +38,22 @@ export class DashboardPageComponent {
 
   private activeByPlate = computed(() => new Map(this.activeTickets().map(ticket => [ticket.plate, ticket])));
 
-  carSlots = computed(() => this.slots(this.board()?.carSpaces || [], 'car'));
-  motoSlots = computed(() => this.slots(this.board()?.motorcycleSpaces || [], 'motorbike'));
-  totalSpaces = computed(() => (this.board()?.carSpaces.length || 0) + (this.board()?.motorcycleSpaces.length || 0));
+  /** Una zona por cada tipo de vehiculo con espacios propios, en el orden del catalogo. */
+  zones = computed<ZoneView[]>(() => {
+    const board = this.board();
+    if (!board) return [];
+    const groups = board.spaceGroups ?? [
+      { vehicleType: 'CAR', displayName: 'Carros', spaces: board.carSpaces || [] },
+      { vehicleType: 'MOTORCYCLE', displayName: 'Motos', spaces: board.motorcycleSpaces || [] }
+    ];
+    return groups
+      .filter(group => group.spaces.length)
+      .map(group => {
+        const icon = vehicleMeta(group.vehicleType).icon;
+        return { vehicleType: group.vehicleType, label: group.displayName, icon, slots: this.slots(group.spaces, icon) };
+      });
+  });
+  totalSpaces = computed(() => this.zones().reduce((sum, zone) => sum + zone.slots.length, 0));
   vehiclesInside = computed(() => this.summary()?.activeTickets ?? this.activeTickets().length);
   occupancyPct = computed(() => this.totalSpaces() ? Math.min(100, Math.round(this.vehiclesInside() / this.totalSpaces() * 100)) : 0);
 
@@ -120,6 +135,8 @@ export class DashboardPageComponent {
       this.router.navigate(['../salida'], { relativeTo: this.route, queryParams });
     }
   }
+
+  freeIn(zone: ZoneView) { return zone.slots.filter(slot => slot.state === 'libre').length; }
 
   slotNumber(item: Resource) {
     const digits = item.code.replace(/\D/g, '');

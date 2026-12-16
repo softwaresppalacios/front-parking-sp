@@ -44,17 +44,16 @@
 
           <div class="form-grid-2" *ngIf="context.manageResources(); else unmanaged">
             <div class="fg">
-              <label class="fl">Asignar Slot <span>*</span>
+              <label class="fl">Asignar Slot <span *ngIf="!vehicleType || hasOwnSpaces()">*</span>
                 <span *ngIf="vehicleType && spaces().length" style="text-transform:none;letter-spacing:0;color:var(--text3)"> · {{ freeSpaces() }} libres de {{ spaces().length }}</span>
               </label>
               <div class="slot-picker">
                 <div class="sp-item" *ngFor="let item of spaces()" [class.disabled]="isTaken(item)" [class.selected]="selectedSpace === item.code"
                      [title]="isTaken(item) ? 'Ocupado' + (item.assignedPlate ? ' · ' + item.assignedPlate : '') : 'Libre'" (click)="pick('space', item)">{{ item.code }}</div>
                 <div class="form-hint" *ngIf="!vehicleType">Seleccione el tipo de vehículo</div>
-                <div class="form-hint" *ngIf="vehicleType && board() && !spaces().length" style="color:var(--red)">
-                  Este parqueadero no tiene espacios de {{ spaceKind() }} configurados.
-                  <a *ngIf="canManage" routerLink="../config" style="color:var(--red);font-weight:600">Configurar capacidad →</a>
-                  <span *ngIf="!canManage">Pide al administrador que defina la capacidad en Configuración.</span>
+                <div class="form-hint" *ngIf="vehicleType && board() && !spaces().length">
+                  {{ typeLabel() }} no tiene espacios propios: la entrada se registra sin espacio asignado.
+                  <a *ngIf="canManage" routerLink="../config" style="font-weight:600">Configurar espacios →</a>
                 </div>
                 <div class="form-hint" *ngIf="vehicleType && spaces().length && !freeSpaces()" style="color:var(--red)">Todos los espacios de {{ spaceKind() }} están ocupados.</div>
               </div>
@@ -105,7 +104,7 @@
           <div class="t-row"><span class="t-key">Fecha</span><span class="t-val">{{ fecha() }}</span></div>
           <div class="t-row"><span class="t-key">Hora entrada</span><span class="t-val">{{ hora() }}</span></div>
           <div class="t-row"><span class="t-key">Slot</span><span class="t-val">{{ selectedSpace || '—' }}</span></div>
-          <div class="t-row" *ngIf="!showsHelmetLockers()"><span class="t-key">Tablero llaves</span><span class="t-val">{{ selectedKeySlot || '—' }}</span></div>
+          <div class="t-row" *ngIf="showsKeySlots()"><span class="t-key">Tablero llaves</span><span class="t-val">{{ selectedKeySlot || '—' }}</span></div>
           <div class="t-row" *ngIf="showsHelmetLockers()"><span class="t-key">{{ selectedHelmetLockers.length > 1 ? 'Casilleros casco' : 'Casillero casco' }}</span><span class="t-val">{{ helmetText() }}</span></div>
           <div class="t-row" *ngIf="monthlyUuid"><span class="t-key">Modalidad</span><span class="t-val" style="color:var(--amber)"><sp-icon name="star"></sp-icon> Mensualidad</span></div>
           <div class="t-qr"><div class="t-code">{{ ticketCode() }}</div></div>

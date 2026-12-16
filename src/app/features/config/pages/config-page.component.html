@@ -11,7 +11,7 @@
       <button type="button" class="welcome-x" (click)="dismissWelcome()" aria-label="Cerrar la guía"><sp-icon name="x"></sp-icon></button>
     </div>
     <ol class="welcome-steps">
-      <li><button type="button" (click)="goTo('cfg-datos')"><b>Datos y capacidad</b><span>NIT, teléfono, espacios para carros y motos, tablero de llaves y casilleros de cascos.</span></button></li>
+      <li><button type="button" (click)="goTo('cfg-datos')"><b>Datos y capacidad</b><span>NIT, teléfono, espacios de cada tipo de vehículo, tablero de llaves y casilleros de cascos.</span></button></li>
       <li><button type="button" (click)="goTo('cfg-tarifas')"><b>Tarifas</b><span>Vienen con valores de ejemplo: ajusta primera hora, hora adicional y valor día de cada tipo de vehículo.</span></button></li>
       <li><button type="button" (click)="goTo('cfg-horario')"><b>Horario de atención</b><span>Días y horas en que abre el parqueadero.</span></button></li>
       <li *ngIf="isOwner"><button type="button" (click)="goTo('cfg-equipo')"><b>Equipo</b><span>Agrega a tus cajeros o administradores para que entren con su propia cuenta.</span></button></li>
@@ -34,14 +34,25 @@
             <div class="fg"><label class="fl" for="cPhone">Teléfono</label><input class="fi" id="cPhone" name="phone" [ngModel]="config.phone" (ngModelChange)="setField('phone', $event)"></div>
           </div>
           <div class="fg"><label class="fl" for="cAddress">Dirección</label><input class="fi" id="cAddress" name="address" [ngModel]="config.address" (ngModelChange)="setField('address', $event)"></div>
+          <div class="cfg-subtitle">Espacios por tipo de vehículo</div>
           <div class="form-grid-2">
-            <div class="fg"><label class="fl" for="cCars">Capacidad carros</label><input class="fi" id="cCars" name="cars" type="number" min="0" [ngModel]="config.carCapacity" (ngModelChange)="setNumber('carCapacity', $event)"></div>
-            <div class="fg"><label class="fl" for="cMotos">Capacidad motos</label><input class="fi" id="cMotos" name="motos" type="number" min="0" [ngModel]="config.motorcycleCapacity" (ngModelChange)="setNumber('motorcycleCapacity', $event)"></div>
+            <div class="fg" *ngFor="let rule of context.rules()">
+              <label class="fl" [for]="'cSpaces' + rule.vehicleType"><sp-icon [name]="meta(rule.vehicleType).icon"></sp-icon> {{ rule.displayName }}</label>
+              <input class="fi" [id]="'cSpaces' + rule.vehicleType" [name]="'spaces' + rule.vehicleType" type="number" min="0" max="500"
+                     [ngModel]="spaceValue(rule)" (ngModelChange)="setSpaces(rule.vehicleType, $event)">
+            </div>
+          </div>
+          <div class="form-hint">
+            Cada tipo tiene su propia zona de espacios. Con 0, ese tipo entra sin espacio asignado.
+            Los tipos nuevos se agregan abajo, en <b>Tarifas y tipos de vehículo</b>.
+          </div>
+          <div class="form-hint" style="color:var(--red)" *ngIf="config.manageResources && context.rules().length && !totalSpaces()">
+            <sp-icon name="alert-triangle"></sp-icon> No hay espacios configurados: los vehículos entrarán sin espacio asignado. Indica cuántos espacios tiene cada tipo y guarda los cambios.
+          </div>
+          <div class="cfg-subtitle">Llaves y cascos</div>
+          <div class="form-grid-2">
             <div class="fg"><label class="fl" for="cKeys">Tablero llaves</label><input class="fi" id="cKeys" name="keys" type="number" min="0" [ngModel]="config.keyRackCapacity" (ngModelChange)="setNumber('keyRackCapacity', $event)"></div>
             <div class="fg"><label class="fl" for="cHelmets">Casilleros cascos</label><input class="fi" id="cHelmets" name="helmets" type="number" min="0" [ngModel]="config.helmetLockerCapacity" (ngModelChange)="setNumber('helmetLockerCapacity', $event)"></div>
-          </div>
-          <div class="form-hint" style="color:var(--red)" *ngIf="config.manageResources && !config.carCapacity && !config.motorcycleCapacity">
-            <sp-icon name="alert-triangle"></sp-icon> Con capacidad 0 no hay espacios para asignar y no se pueden registrar entradas. Indica cuántos espacios de carros y motos tiene el parqueadero y guarda los cambios.
           </div>
           <label class="toggle-row">
             <span>Asignar slots, llaves y casilleros automáticamente</span>
@@ -63,7 +74,7 @@
               <tr *ngFor="let rule of context.rules()">
                 <td>
                   <span class="tbadge {{ meta(rule.vehicleType).cls }}"><sp-icon [name]="meta(rule.vehicleType).icon"></sp-icon> {{ rule.displayName }}</span>
-                  <div class="type-cat">{{ categoryLabel(rule) }}</div>
+                  <div class="type-cat">{{ featuresLabel(rule) }}</div>
                   <div class="type-cat" *ngIf="!hasPlate(rule)">Sin placa · se busca por cédula</div>
                 </td>
                 <ng-container *ngIf="rule.pricingModel !== 'FLAT'; else flatRow">
@@ -137,18 +148,13 @@
     <div class="modal-title" *ngIf="rule.vehicleType; else newTitle">Editar tarifa — <sp-icon [name]="meta(rule.vehicleType).icon"></sp-icon> {{ rule.displayName }}</div>
     <ng-template #newTitle><div class="modal-title">Agregar tipo de vehículo</div></ng-template>
     <div style="display:grid;gap:12px">
-      <!-- Categoria: solo al crear o en tipos agregados; los 4 basicos la tienen fija. -->
-      <div class="fg" *ngIf="!rule.vehicleType || rule.custom">
-        <label class="fl">¿Cómo se parquea? <span>*</span></label>
-        <div class="cat-options">
-          <label class="cat-option" [class.selected]="rule.category === 'CAR'">
-            <input type="radio" name="category" value="CAR" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
-            <b><sp-icon name="car-suv"></sp-icon> Como carro</b><span>Usa espacios de carro y el tablero de llaves</span>
-          </label>
-          <label class="cat-option" [class.selected]="rule.category === 'MOTORCYCLE'">
-            <input type="radio" name="category" value="MOTORCYCLE" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
-            <b><sp-icon name="scooter"></sp-icon> Como moto</b><span>Usa espacios de moto y hasta 2 casilleros de casco</span>
-          </label>
+      <div class="form-grid-2">
+        <div class="fg"><label class="fl" for="rName">{{ rule.vehicleType ? 'Nombre visible' : 'Nombre del tipo' }} <span *ngIf="!rule.vehicleType">*</span></label><input class="fi" id="rName" name="displayName" maxlength="40" [placeholder]="rule.vehicleType ? '' : 'Ej: Camioneta, Patineta eléctrica'" [ngModel]="rule.displayName" (ngModelChange)="patchRule({ displayName: $event })"></div>
+        <div class="fg"><label class="fl" for="rModel">Modelo de cobro</label>
+          <select class="fs" id="rModel" name="model" [ngModel]="rule.pricingModel" (ngModelChange)="patchRule({ pricingModel: $event })">
+            <option value="PROGRESSIVE">Primera hora + horas adicionales</option>
+            <option value="FLAT">Tarifa plana</option>
+          </select>
         </div>
       </div>
       <div class="fg">
@@ -164,15 +170,26 @@
           </label>
         </div>
       </div>
+      <!-- Cada tipo tiene su propia zona de espacios y decide si usa el tablero de llaves y los casilleros de casco. -->
       <div class="form-grid-2">
-        <div class="fg"><label class="fl" for="rName">{{ rule.vehicleType ? 'Nombre visible' : 'Nombre del tipo' }} <span *ngIf="!rule.vehicleType">*</span></label><input class="fi" id="rName" name="displayName" maxlength="40" [placeholder]="rule.vehicleType ? '' : 'Ej: Camioneta, Patineta eléctrica'" [ngModel]="rule.displayName" (ngModelChange)="patchRule({ displayName: $event })"></div>
-        <div class="fg"><label class="fl" for="rModel">Modelo de cobro</label>
-          <select class="fs" id="rModel" name="model" [ngModel]="rule.pricingModel" (ngModelChange)="patchRule({ pricingModel: $event })">
-            <option value="PROGRESSIVE">Primera hora + horas adicionales</option>
-            <option value="FLAT">Tarifa plana</option>
-          </select>
+        <div class="fg">
+          <label class="fl" for="rSpaces">Espacios para este tipo</label>
+          <input class="fi" id="rSpaces" name="spaces" type="number" min="0" max="500" [ngModel]="rule.vehicleType ? savedSpaces(rule) : (rule.spaceCapacity ?? 0)"
+                 (ngModelChange)="patchRule({ spaceCapacity: toSpaces($event) })">
+        </div>
+        <div class="form-hint" style="align-self:end;margin-bottom:8px">
+          Tendrá su propia zona en el mapa{{ rule.spacePrefix ? ' (' + rule.spacePrefix + '01, ' + rule.spacePrefix + '02…)' : '' }}. Con 0, entra sin espacio asignado.
         </div>
       </div>
+      <label class="toggle-row">
+        <span><sp-icon name="key"></sp-icon> Usa el tablero de llaves <small class="toggle-sub">Al entrar se puede guardar la llave del vehículo</small></span>
+        <span class="toggle"><input type="checkbox" name="usesKeySlot" [ngModel]="keysOf(rule)" (ngModelChange)="patchRule({ usesKeySlot: $event })"><span class="tog-slider"></span></span>
+      </label>
+      <!-- Cascos: solo al crear o en tipos agregados; en los 4 basicos es fijo (moto y bicicleta si). -->
+      <label class="toggle-row" *ngIf="!rule.vehicleType || rule.custom">
+        <span><sp-icon name="helmet"></sp-icon> Usa casilleros de casco <small class="toggle-sub">Hasta 2 cascos por vehículo</small></span>
+        <span class="toggle"><input type="checkbox" name="usesHelmets" [ngModel]="helmetsOf(rule)" (ngModelChange)="patchRule({ category: $event ? 'MOTORCYCLE' : 'CAR' })"><span class="tog-slider"></span></span>
+      </label>
       <ng-container *ngIf="rule.pricingModel === 'PROGRESSIVE'; else flatFields">
         <div class="form-grid-2">
           <div class="fg"><label class="fl" for="rHour">Primera hora <span>*</span></label><input class="fi" id="rHour" spMoney name="hourly" [ngModel]="rule.hourlyAmount" (ngModelChange)="patchRule({ hourlyAmount: $event })"></div>
