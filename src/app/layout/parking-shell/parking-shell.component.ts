@@ -7,11 +7,12 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from 
 import { filter } from 'rxjs';
 import { ParkingContextService } from '../../core/state/parking-context.service';
 import { ParkingSidebarComponent } from '../parking-sidebar/parking-sidebar.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'parking-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, ParkingSidebarComponent],
+  imports: [IconComponent, CommonModule, RouterOutlet, RouterLink, ParkingSidebarComponent],
   templateUrl: './parking-shell.component.html'
 })
 export class ParkingShellComponent {

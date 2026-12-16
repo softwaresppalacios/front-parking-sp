@@ -12,6 +12,8 @@ import { BackdropClickDirective } from '../../../shared/directives/backdrop-clic
 import {
   apiErrorMessage, dateKey, displayPlate, durationText, hhmm, minutesBetween, money, paymentMethodMeta, shortDate, shortDay, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 /**
  * Turno de caja abierto: cobros por horas o dia y mensualidades, en efectivo o en linea.
@@ -20,7 +22,7 @@ import {
 @Component({
   selector: 'cash-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackdropClickDirective],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule, BackdropClickDirective],
   templateUrl: './cash-page.component.html'
 })
 export class CashPageComponent {
@@ -90,7 +92,7 @@ export class CashPageComponent {
         this.session.set(session);
         this.saving.set(false);
         this.openModal.set(false);
-        this.toast.ok(`Caja abierta con base de ${money(base)}`, '◈');
+        this.toast.ok(`Caja abierta con base de ${money(base)}`, 'cash-register');
       },
       error: (err: HttpErrorResponse) => this.fail(err, 'No se pudo abrir la caja')
     });
@@ -113,7 +115,7 @@ export class CashPageComponent {
         this.session.set(null);
         const diff = Number(closed.cashDifference) || 0;
         const detail = diff === 0 ? 'Efectivo cuadrado' : diff < 0 ? `Faltante de ${money(-diff)}` : `Sobrante de ${money(diff)}`;
-        this.toast.ok(`Caja cerrada. Total: ${money(closed.totals.total)}. ${detail}`, '◈');
+        this.toast.ok(`Caja cerrada. Total: ${money(closed.totals.total)}. ${detail}`, 'cash-register');
         if (this.canManage) this.loadPrevious();
       },
       error: (err: HttpErrorResponse) => this.fail(err, 'No se pudo cerrar la caja')

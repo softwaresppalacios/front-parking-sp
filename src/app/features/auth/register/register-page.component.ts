@@ -6,11 +6,12 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService, Session } from '../../../core/auth/auth.service';
 import { GoogleSigninButtonComponent, googleProfileHint } from '../../../core/auth/google-signin-button.component';
 import { ToastService } from '../../../core/ui/toast.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'register-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GoogleSigninButtonComponent],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink, GoogleSigninButtonComponent],
   templateUrl: './register-page.component.html'
 })
 export class RegisterPageComponent {
@@ -43,7 +44,7 @@ export class RegisterPageComponent {
     this.loading.set(true);
     this.auth.loginWithGoogle(credential).subscribe({
       next: session => {
-        this.toast.ok(`Ya tenías cuenta. ¡Bienvenido, ${session.user.fullName.split(' ')[0]}!`, '👋');
+        this.toast.ok(`Ya tenías cuenta. ¡Bienvenido, ${session.user.fullName.split(' ')[0]}!`, 'mood-smile');
         this.leaving.set(true);
         window.setTimeout(() => this.router.navigateByUrl(this.auth.homeUrl()), 400);
       },
@@ -90,7 +91,7 @@ export class RegisterPageComponent {
     });
     request.subscribe({
       next: (session: Session) => {
-        this.toast.ok(`Cuenta creada. ¡Bienvenido, ${session.user.fullName.split(' ')[0]}!`, '🎉');
+        this.toast.ok(`Cuenta creada. ¡Bienvenido, ${session.user.fullName.split(' ')[0]}!`, 'confetti');
         this.leaving.set(true);
         // Parqueadero recien creado: primero a Configuracion para dejar listos tarifas, espacios y horario.
         const tenant = session.tenants[0];

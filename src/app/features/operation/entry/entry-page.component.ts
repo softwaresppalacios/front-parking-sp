@@ -12,11 +12,12 @@ import { ToastService } from '../../../core/ui/toast.service';
 import {
   apiErrorMessage, VEHICLE_TYPES, cleanPlate, displayPlate, formatPlate, requiresPlate, vehicleIdLabel, hhmm, shortDate, tenantHeaders, tenantIdFromRoute, usesCompactSpace, maxHelmetsFor, vehicleMeta, whatsappUrl
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'entry-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './entry-page.component.html'
 })
 export class EntryPageComponent {
@@ -117,7 +118,7 @@ export class EntryPageComponent {
     } else if (this.maxHelmets() === 1) {
       this.selectedHelmetLockers = [code];
     } else {
-      this.toast.info('Una moto puede guardar máximo 2 cascos. Quita uno para elegir otro casillero.', '⛑');
+      this.toast.info('Una moto puede guardar máximo 2 cascos. Quita uno para elegir otro casillero.', 'helmet');
     }
   }
 
@@ -201,7 +202,7 @@ export class EntryPageComponent {
     return `✓ ${vehicleIdLabel(item.plate, item.customerDocument)} — ${item.customerName} (vence ${shortDate(item.expiresAt)})`;
   }
 
-  typeOption(type: string) { return `${vehicleMeta(type).emoji} ${this.context.vehicleName(type)}`; }
+  typeOption(type: string) { return this.context.vehicleName(type); }
   typeLabel() { return this.vehicleType ? this.typeOption(this.vehicleType) : '—'; }
   keyText() { return this.showsHelmetLockers() ? this.helmetText() : (this.selectedKeySlot || '—'); }
   helmetText() { return this.selectedHelmetLockers.join(', ') || '—'; }
@@ -262,7 +263,7 @@ export class EntryPageComponent {
           this.printer.print(ticket);
         } else if (!whatsapp?.sent) {
           // Sin ticket en el celular: el conductor necesita el impreso.
-          window.setTimeout(() => this.toast.info('El ticket no llegó al celular: imprímelo para entregarlo al conductor', '🖨'), 1600);
+          window.setTimeout(() => this.toast.info('El ticket no llegó al celular: imprímelo para entregarlo al conductor', 'printer'), 1600);
         }
         this.resetForm();
         this.loadBoard();
@@ -311,7 +312,7 @@ export class EntryPageComponent {
   }
 
   private announceWhatsapp(whatsapp: WhatsappStatus, phone: string) {
-    if (whatsapp.sent) this.toast.info(`Ticket enviado por WhatsApp a ${phone}`, '📲');
+    if (whatsapp.sent) this.toast.info(`Ticket enviado por WhatsApp a ${phone}`, 'brand-whatsapp');
     else this.toast.err(`El ticket no se envió por WhatsApp: ${whatsapp.error || 'error desconocido'}`);
   }
 

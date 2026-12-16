@@ -89,7 +89,7 @@
           </div>
           <div class="warn-box mb16" *ngIf="noBalance()">{{ context.balance()?.suspended ? 'La cuenta del parqueadero está suspendida. Comunícate con SP Parqueaderos.' : 'El parqueadero no tiene saldo de entradas. El propietario debe hacer una recarga para registrar vehículos (las mensualidades vigentes sí pueden entrar).' }}</div>
           <button class="btn-primary btn-block" type="submit" [disabled]="saving() || noBalance()">
-            ↓ {{ saving() ? 'Registrando...' : 'Registrar Entrada y Generar Ticket' }}
+            <sp-icon name="square-rounded-arrow-down"></sp-icon> {{ saving() ? 'Registrando...' : 'Registrar Entrada y Generar Ticket' }}
           </button>
         </div>
       </form>
@@ -107,7 +107,7 @@
           <div class="t-row"><span class="t-key">Slot</span><span class="t-val">{{ selectedSpace || '—' }}</span></div>
           <div class="t-row" *ngIf="!showsHelmetLockers()"><span class="t-key">Tablero llaves</span><span class="t-val">{{ selectedKeySlot || '—' }}</span></div>
           <div class="t-row" *ngIf="showsHelmetLockers()"><span class="t-key">{{ selectedHelmetLockers.length > 1 ? 'Casilleros casco' : 'Casillero casco' }}</span><span class="t-val">{{ helmetText() }}</span></div>
-          <div class="t-row" *ngIf="monthlyUuid"><span class="t-key">Modalidad</span><span class="t-val" style="color:var(--amber)">⭐ Mensualidad</span></div>
+          <div class="t-row" *ngIf="monthlyUuid"><span class="t-key">Modalidad</span><span class="t-val" style="color:var(--amber)"><sp-icon name="star"></sp-icon> Mensualidad</span></div>
           <div class="t-qr"><div class="t-code">{{ ticketCode() }}</div></div>
         </div>
       </div>
@@ -119,9 +119,9 @@
         </label>
         <ng-container *ngIf="lastTicket() as last; else noTicketToPrint">
           <div class="warn-box" style="margin-bottom:8px" *ngIf="!last.whatsapp?.sent">
-            ⚠ El ticket de {{ idOf(last.ticket) }} no llegó al celular del conductor. Imprímelo y entrégaselo.
+            <sp-icon name="alert-triangle"></sp-icon> El ticket de {{ idOf(last.ticket) }} no llegó al celular del conductor. Imprímelo y entrégaselo.
           </div>
-          <button type="button" class="btn-primary btn-block" style="font-size:14px;padding:10px" (click)="printLast()">🖨 Imprimir ticket de {{ idOf(last.ticket) }}</button>
+          <button type="button" class="btn-primary btn-block" style="font-size:14px;padding:10px" (click)="printLast()"><sp-icon name="printer"></sp-icon> Imprimir ticket de {{ idOf(last.ticket) }}</button>
         </ng-container>
         <ng-template #noTicketToPrint>
           <div class="form-hint">Al registrar una entrada podrás imprimir su ticket para entregarlo al conductor.</div>
@@ -134,7 +134,7 @@
           <span class="toggle"><input type="checkbox" [(ngModel)]="sendWhatsapp"><span class="tog-slider"></span></span>
         </label>
         <ng-template #whatsappPaused>
-          <div class="chip amber" style="margin-bottom:8px;white-space:normal">⏸ Envío automático en pausa: la plantilla está en revisión en Meta</div>
+          <div class="chip amber" style="margin-bottom:8px;white-space:normal"><sp-icon name="player-pause"></sp-icon> Envío automático en pausa: la plantilla está en revisión en Meta</div>
         </ng-template>
         <div class="wa-box">
           Este es tu ticket de parqueadero<br><br>
@@ -145,7 +145,7 @@
           Lugar: <span class="red">{{ selectedSpace || '—' }}</span><br>
           Placa: <span class="red">{{ hasPlate() ? (plate || '—') : 'Sin placa' }}</span><br>
           Fecha y hora: <span>{{ fecha() }} {{ hora() }}</span><br><br>
-          <span class="muted">SP parqueaderos 🚗🅿️</span>
+          <span class="muted">SP parqueaderos <sp-icon name="parking"></sp-icon></span>
         </div>
         <ng-container *ngIf="lastTicket() as last">
           <div class="form-hint" style="margin-top:10px" [style.color]="last.whatsapp?.sent ? 'var(--green)' : last.whatsapp ? 'var(--red)' : 'var(--text3)'">
@@ -153,7 +153,7 @@
             {{ last.whatsapp?.sent ? '✓ ticket enviado por WhatsApp' : last.whatsapp ? '✕ no se envió — ' + (last.whatsapp.error || 'error desconocido') : (whatsappEnabled() ? 'no se envió (envío desactivado)' : 'no se envió (envío en pausa)') }}
           </div>
           <button type="button" class="btn btn-g btn-wa" *ngIf="whatsappEnabled()" (click)="resendWhatsapp()" [disabled]="resending()">
-            📲 {{ resending() ? 'Enviando...' : (last.whatsapp?.sent ? 'Reenviar' : 'Enviar') + ' ticket de ' + idOf(last.ticket) }}
+            <sp-icon name="brand-whatsapp"></sp-icon> {{ resending() ? 'Enviando...' : (last.whatsapp?.sent ? 'Reenviar' : 'Enviar') + ' ticket de ' + idOf(last.ticket) }}
           </button>
           <button type="button" class="btn btn-ghost" style="width:100%;margin-top:6px" *ngIf="!last.whatsapp?.sent" (click)="openWhatsappWeb()">
             Abrir en WhatsApp Web

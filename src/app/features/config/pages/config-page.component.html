@@ -5,10 +5,10 @@
   <section class="welcome-card" *ngIf="welcome()">
     <div class="welcome-head">
       <div>
-        <div class="welcome-title">🎉 ¡Bienvenido a SP Parqueaderos!</div>
+        <div class="welcome-title"><sp-icon name="confetti"></sp-icon> ¡Bienvenido a SP Parqueaderos!</div>
         <div class="welcome-sub">Tu parqueadero <b>{{ context.parkingName() }}</b> ya está creado. Antes de registrar vehículos, deja listos estos puntos:</div>
       </div>
-      <button type="button" class="welcome-x" (click)="dismissWelcome()" aria-label="Cerrar la guía">✕</button>
+      <button type="button" class="welcome-x" (click)="dismissWelcome()" aria-label="Cerrar la guía"><sp-icon name="x"></sp-icon></button>
     </div>
     <ol class="welcome-steps">
       <li><button type="button" (click)="goTo('cfg-datos')"><b>Datos y capacidad</b><span>NIT, teléfono, espacios para carros y motos, tablero de llaves y casilleros de cascos.</span></button></li>
@@ -41,7 +41,7 @@
             <div class="fg"><label class="fl" for="cHelmets">Casilleros cascos</label><input class="fi" id="cHelmets" name="helmets" type="number" min="0" [ngModel]="config.helmetLockerCapacity" (ngModelChange)="setNumber('helmetLockerCapacity', $event)"></div>
           </div>
           <div class="form-hint" style="color:var(--red)" *ngIf="config.manageResources && !config.carCapacity && !config.motorcycleCapacity">
-            ⚠ Con capacidad 0 no hay espacios para asignar y no se pueden registrar entradas. Indica cuántos espacios de carros y motos tiene el parqueadero y guarda los cambios.
+            <sp-icon name="alert-triangle"></sp-icon> Con capacidad 0 no hay espacios para asignar y no se pueden registrar entradas. Indica cuántos espacios de carros y motos tiene el parqueadero y guarda los cambios.
           </div>
           <label class="toggle-row">
             <span>Asignar slots, llaves y casilleros automáticamente</span>
@@ -62,7 +62,7 @@
             <tbody>
               <tr *ngFor="let rule of context.rules()">
                 <td>
-                  <span class="tbadge {{ meta(rule.vehicleType).cls }}">{{ meta(rule.vehicleType).emoji }} {{ rule.displayName }}</span>
+                  <span class="tbadge {{ meta(rule.vehicleType).cls }}"><sp-icon [name]="meta(rule.vehicleType).icon"></sp-icon> {{ rule.displayName }}</span>
                   <div class="type-cat">{{ categoryLabel(rule) }}</div>
                   <div class="type-cat" *ngIf="!hasPlate(rule)">Sin placa · se busca por cédula</div>
                 </td>
@@ -75,10 +75,10 @@
                 </ng-template>
                 <td><span class="plate">{{ rule.dayAmount ? money(rule.dayAmount) : '—' }}</span></td>
                 <td class="row-actions">
-                  <button class="btn btn-ghost sm icon-btn" type="button" aria-label="Editar tarifa" [title]="'Editar ' + rule.displayName" (click)="editRule(rule)">✎</button>
+                  <button class="btn btn-ghost sm icon-btn" type="button" aria-label="Editar tarifa" [title]="'Editar ' + rule.displayName" (click)="editRule(rule)"><sp-icon name="pencil"></sp-icon></button>
                   <button class="btn btn-ghost sm danger icon-btn" type="button" aria-label="Eliminar tipo de vehículo" [disabled]="deletingType() === rule.vehicleType || context.rules().length <= 1"
                           [title]="context.rules().length <= 1 ? 'Debe quedar al menos un tipo de vehículo' : 'Eliminar ' + rule.displayName" (click)="deleteType(rule)">
-                    {{ deletingType() === rule.vehicleType ? '…' : '🗑' }}
+                    @if (deletingType() === rule.vehicleType) { … } @else { <sp-icon name="trash"></sp-icon> }
                   </button>
                 </td>
               </tr>
@@ -118,7 +118,7 @@
           </div>
           <div class="sub-figure">{{ b.entryCredits.toLocaleString('es-CO') }}<small> entradas</small></div>
           <div class="sub-meta" style="margin-top:4px">Cada vehículo que entra descuenta 1 entrada · cada mes de mensualidad descuenta {{ b.monthlyCostEntries }}</div>
-          <a class="btn btn-r sm" style="display:inline-block;margin-top:12px;text-decoration:none" routerLink="../recargas">⛽ Recargar saldo</a>
+          <a class="btn btn-r sm" style="display:inline-block;margin-top:12px;text-decoration:none" routerLink="../recargas"><sp-icon name="wallet"></sp-icon> Recargar saldo</a>
         </div>
         <ng-template #balanceLoading><div class="sub-meta">Cargando saldo...</div></ng-template>
       </div>
@@ -126,7 +126,7 @@
       <div class="card danger-card" *ngIf="isOwner">
         <div class="card-title">Zona de peligro</div>
         <div class="sub-meta" style="margin-bottom:12px">Eliminar el parqueadero cierra el acceso de todo el equipo, en la web y en la app. Para confirmar te pediremos escribir su nombre.</div>
-        <button type="button" class="btn btn-r sm" (click)="confirmDelete.set(true)">🗑 Eliminar parqueadero</button>
+        <button type="button" class="btn btn-r sm" (click)="confirmDelete.set(true)"><sp-icon name="trash"></sp-icon> Eliminar parqueadero</button>
       </div>
     </div>
   </div>
@@ -134,7 +134,7 @@
 
 <div class="modal-overlay" *ngIf="editing() as rule" (backdropClick)="editing.set(null)">
   <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveRule()">
-    <div class="modal-title" *ngIf="rule.vehicleType; else newTitle">Editar tarifa — {{ meta(rule.vehicleType).emoji }} {{ rule.displayName }}</div>
+    <div class="modal-title" *ngIf="rule.vehicleType; else newTitle">Editar tarifa — <sp-icon [name]="meta(rule.vehicleType).icon"></sp-icon> {{ rule.displayName }}</div>
     <ng-template #newTitle><div class="modal-title">Agregar tipo de vehículo</div></ng-template>
     <div style="display:grid;gap:12px">
       <!-- Categoria: solo al crear o en tipos agregados; los 4 basicos la tienen fija. -->
@@ -143,11 +143,11 @@
         <div class="cat-options">
           <label class="cat-option" [class.selected]="rule.category === 'CAR'">
             <input type="radio" name="category" value="CAR" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
-            <b>🚙 Como carro</b><span>Usa espacios de carro y el tablero de llaves</span>
+            <b><sp-icon name="car-suv"></sp-icon> Como carro</b><span>Usa espacios de carro y el tablero de llaves</span>
           </label>
           <label class="cat-option" [class.selected]="rule.category === 'MOTORCYCLE'">
             <input type="radio" name="category" value="MOTORCYCLE" [ngModel]="rule.category" (ngModelChange)="patchRule({ category: $event })">
-            <b>🛵 Como moto</b><span>Usa espacios de moto y hasta 2 casilleros de casco</span>
+            <b><sp-icon name="scooter"></sp-icon> Como moto</b><span>Usa espacios de moto y hasta 2 casilleros de casco</span>
           </label>
         </div>
       </div>
@@ -156,11 +156,11 @@
         <div class="cat-options">
           <label class="cat-option" [class.selected]="hasPlate(rule)">
             <input type="radio" name="requiresPlate" [value]="true" [ngModel]="hasPlate(rule)" (ngModelChange)="patchRule({ requiresPlate: true })">
-            <b>🔢 Con placa</b><span>Se registra y se busca por la placa</span>
+            <b><sp-icon name="123"></sp-icon> Con placa</b><span>Se registra y se busca por la placa</span>
           </label>
           <label class="cat-option" [class.selected]="!hasPlate(rule)">
             <input type="radio" name="requiresPlate" [value]="false" [ngModel]="hasPlate(rule)" (ngModelChange)="patchRule({ requiresPlate: false })">
-            <b>🪪 Sin placa</b><span>Se registra con la cédula del dueño y se busca por ella</span>
+            <b><sp-icon name="id"></sp-icon> Sin placa</b><span>Se registra con la cédula del dueño y se busca por ella</span>
           </label>
         </div>
       </div>
@@ -175,8 +175,8 @@
       </div>
       <ng-container *ngIf="rule.pricingModel === 'PROGRESSIVE'; else flatFields">
         <div class="form-grid-2">
-          <div class="fg"><label class="fl" for="rHour">Primera hora <span>*</span></label><input class="fi" id="rHour" name="hourly" type="number" min="0" step="100" [ngModel]="rule.hourlyAmount" (ngModelChange)="patchRule({ hourlyAmount: $event })"></div>
-          <div class="fg"><label class="fl" for="rAdd">Hora adicional <span>*</span></label><input class="fi" id="rAdd" name="additional" type="number" min="0" step="100" [ngModel]="rule.additionalHourAmount" (ngModelChange)="patchRule({ additionalHourAmount: $event })"></div>
+          <div class="fg"><label class="fl" for="rHour">Primera hora <span>*</span></label><input class="fi" id="rHour" spMoney name="hourly" [ngModel]="rule.hourlyAmount" (ngModelChange)="patchRule({ hourlyAmount: $event })"></div>
+          <div class="fg"><label class="fl" for="rAdd">Hora adicional <span>*</span></label><input class="fi" id="rAdd" spMoney name="additional" [ngModel]="rule.additionalHourAmount" (ngModelChange)="patchRule({ additionalHourAmount: $event })"></div>
         </div>
         <div class="form-hint">
           La primera hora (o cualquier parte de ella) se cobra completa. Después, cada minuto se cobra proporcional
@@ -187,8 +187,8 @@
           <div class="calc-row" *ngFor="let example of examples(rule)"><span>{{ example.label }}</span><span>{{ money(example.amount) }}</span></div>
         </div>
         <div class="form-grid-2">
-          <div class="fg"><label class="fl" for="rDay">Valor día (24h)</label><input class="fi" id="rDay" name="day" type="number" min="0" [ngModel]="rule.dayAmount" (ngModelChange)="patchRule({ dayAmount: $event })"></div>
-          <div class="fg"><label class="fl" for="rLost">Ticket perdido</label><input class="fi" id="rLost" name="lost" type="number" min="0" [ngModel]="rule.lostTicketFee" (ngModelChange)="patchRule({ lostTicketFee: $event })"></div>
+          <div class="fg"><label class="fl" for="rDay">Valor día (24h)</label><input class="fi" id="rDay" spMoney name="day" [ngModel]="rule.dayAmount" (ngModelChange)="patchRule({ dayAmount: $event })"></div>
+          <div class="fg"><label class="fl" for="rLost">Ticket perdido</label><input class="fi" id="rLost" spMoney name="lost" [ngModel]="rule.lostTicketFee" (ngModelChange)="patchRule({ lostTicketFee: $event })"></div>
         </div>
         <label class="toggle-row">
           <span>No cobrar más del valor día (tope diario)</span>
@@ -197,14 +197,14 @@
       </ng-container>
       <ng-template #flatFields>
         <div class="form-grid-2">
-          <div class="fg"><label class="fl" for="rFlat">Valor tarifa plana <span>*</span></label><input class="fi" id="rFlat" name="flat" type="number" min="0" [ngModel]="rule.flatAmount" (ngModelChange)="patchRule({ flatAmount: $event })"></div>
-          <div class="fg"><label class="fl" for="rLostFlat">Ticket perdido</label><input class="fi" id="rLostFlat" name="lostFlat" type="number" min="0" [ngModel]="rule.lostTicketFee" (ngModelChange)="patchRule({ lostTicketFee: $event })"></div>
+          <div class="fg"><label class="fl" for="rFlat">Valor tarifa plana <span>*</span></label><input class="fi" id="rFlat" spMoney name="flat" [ngModel]="rule.flatAmount" (ngModelChange)="patchRule({ flatAmount: $event })"></div>
+          <div class="fg"><label class="fl" for="rLostFlat">Ticket perdido</label><input class="fi" id="rLostFlat" spMoney name="lostFlat" [ngModel]="rule.lostTicketFee" (ngModelChange)="patchRule({ lostTicketFee: $event })"></div>
         </div>
       </ng-template>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="editing.set(null)">Cancelar</button>
-      <button type="submit" class="btn btn-g" [disabled]="savingRule()">✓ {{ savingRule() ? 'Guardando...' : (rule.vehicleType ? 'Guardar tarifa' : 'Agregar tipo') }}</button>
+      <button type="submit" class="btn btn-g" [disabled]="savingRule()"><sp-icon name="check"></sp-icon> {{ savingRule() ? 'Guardando...' : (rule.vehicleType ? 'Guardar tarifa' : 'Agregar tipo') }}</button>
     </div>
   </form>
 </div>

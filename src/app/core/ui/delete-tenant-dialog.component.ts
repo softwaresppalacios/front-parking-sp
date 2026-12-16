@@ -65,7 +65,7 @@ export class DeleteTenantDialogComponent {
     this.http.post<void>(`${API.tenant}/tenants/${this.tenantUuid}/delete`, { confirmName: this.typed.trim() }).subscribe({
       next: () => {
         this.deleting.set(false);
-        this.toast.ok(`Parqueadero "${this.tenantName}" eliminado`, '🗑');
+        this.toast.ok(`Parqueadero "${this.tenantName}" eliminado`, 'trash');
         this.deleted.emit();
       },
       error: err => {

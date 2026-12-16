@@ -1,3 +1,4 @@
+import type { IconName } from '../../../shared/components/icon/icons';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -8,13 +9,14 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { vehicleIdLabel,
   VEHICLE_TYPES, dateKey, displayPlate, durationText, estimateAmount, helmetLockersOf, hhmm, minutesBetween, money, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
-type SlotView = { code: string; state: 'libre' | 'ocupado' | 'reservado'; icon: string; plate: string };
+type SlotView = { code: string; state: 'libre' | 'ocupado' | 'reservado'; icon: IconName; plate: string };
 
 @Component({
   selector: 'dashboard-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [IconComponent, CommonModule],
   templateUrl: './dashboard-page.component.html'
 })
 export class DashboardPageComponent {
@@ -34,8 +36,8 @@ export class DashboardPageComponent {
 
   private activeByPlate = computed(() => new Map(this.activeTickets().map(ticket => [ticket.plate, ticket])));
 
-  carSlots = computed(() => this.slots(this.board()?.carSpaces || [], '🚗'));
-  motoSlots = computed(() => this.slots(this.board()?.motorcycleSpaces || [], '🏍'));
+  carSlots = computed(() => this.slots(this.board()?.carSpaces || [], 'car'));
+  motoSlots = computed(() => this.slots(this.board()?.motorcycleSpaces || [], 'motorbike'));
   totalSpaces = computed(() => (this.board()?.carSpaces.length || 0) + (this.board()?.motorcycleSpaces.length || 0));
   vehiclesInside = computed(() => this.summary()?.activeTickets ?? this.activeTickets().length);
   occupancyPct = computed(() => this.totalSpaces() ? Math.min(100, Math.round(this.vehiclesInside() / this.totalSpaces() * 100)) : 0);
@@ -145,14 +147,14 @@ export class DashboardPageComponent {
   hhmm = hhmm;
   plate = displayPlate;
 
-  private slots(items: Resource[], defaultIcon: string): SlotView[] {
+  private slots(items: Resource[], defaultIcon: IconName): SlotView[] {
     return [...items]
       .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
       .map(item => {
         const ticket = item.assignedPlate ? this.activeByPlate().get(item.assignedPlate) : undefined;
         const monthly = item.reserved || !!ticket?.monthlySubscription;
         const state = item.occupied ? (monthly ? 'reservado' : 'ocupado') : (item.reserved ? 'reservado' : 'libre');
-        const icon = state === 'libre' ? '○' : state === 'reservado' ? '⭐' : (ticket ? vehicleMeta(ticket.vehicleType).emoji : defaultIcon);
+        const icon: IconName = state === 'libre' ? 'circle-dashed' : state === 'reservado' ? 'star' : (ticket ? vehicleMeta(ticket.vehicleType).icon : defaultIcon);
         return { code: item.code, state, icon, plate: item.assignedPlate ? displayPlate(item.assignedPlate) : '' };
       });
   }

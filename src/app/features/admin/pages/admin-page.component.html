@@ -6,8 +6,8 @@
         <div class="tenant-title">Panel de <span>la plataforma</span></div>
       </div>
       <div class="admin-head-actions">
-        <button class="btn-secondary" type="button" (click)="load()" [disabled]="loading()">↻ Actualizar</button>
-        <a class="btn-secondary" routerLink="/parkings">🅿️ <span class="hide-sm">Mis </span>parqueaderos</a>
+        <button class="btn-secondary" type="button" (click)="load()" [disabled]="loading()"><sp-icon name="refresh"></sp-icon> Actualizar</button>
+        <a class="btn-secondary" routerLink="/parkings"><sp-icon name="parking"></sp-icon> <span class="hide-sm">Mis </span>parqueaderos</a>
         <button class="btn-secondary" type="button" (click)="logout()">Cerrar sesión</button>
       </div>
     </header>
@@ -40,7 +40,7 @@
         <div class="card">
           <div class="card-title">Pagos de recargas recientes <span class="card-title-hint">Se aprueban solos cuando SP-Pagos confirma el pago</span></div>
           <div class="empty-state admin-empty" *ngIf="!payments().length">
-            <div class="icon">💳</div>
+            <div class="icon"><sp-icon name="credit-card"></sp-icon></div>
             <div class="title">Aún no hay recargas</div>
             <div class="text">Cuando un parqueadero pague una recarga aparecerá aquí.</div>
           </div>
@@ -94,7 +94,7 @@
                 <td class="td-mono">{{ (row.account?.monthlyMonthsCharged ?? 0).toLocaleString('es-CO') }}</td>
                 <td class="row-actions">
                   <button type="button" class="btn btn-ghost sm">Gestionar →</button>
-                  <button type="button" class="btn btn-ghost sm danger icon-btn" title="Eliminar parqueadero" aria-label="Eliminar parqueadero" (click)="askDelete(row.tenant, $event)">🗑</button>
+                  <button type="button" class="btn btn-ghost sm danger icon-btn" title="Eliminar parqueadero" aria-label="Eliminar parqueadero" (click)="askDelete(row.tenant, $event)"><sp-icon name="trash"></sp-icon></button>
                 </td>
               </tr>
               <tr *ngIf="!rows().length"><td colspan="7" class="admin-muted admin-center">No hay parqueaderos que coincidan.</td></tr>
@@ -122,7 +122,7 @@
                 <td><label class="toggle" [title]="r.active ? 'Ocultar' : 'Mostrar'"><input type="checkbox" [checked]="r.active" (change)="toggleRecharge(r)" [disabled]="saving()" [attr.aria-label]="'Visible ' + r.name"><span class="tog-slider"></span></label></td>
                 <td class="row-actions">
                   <button type="button" class="btn btn-ghost sm" (click)="editRecharge(r)">Editar</button>
-                  <button type="button" class="btn btn-ghost sm danger icon-btn" title="Eliminar plan" [attr.aria-label]="'Eliminar plan ' + r.name" (click)="deletingRecharge.set(r)" [disabled]="saving()">🗑</button>
+                  <button type="button" class="btn btn-ghost sm danger icon-btn" title="Eliminar plan" [attr.aria-label]="'Eliminar plan ' + r.name" (click)="deletingRecharge.set(r)" [disabled]="saving()"><sp-icon name="trash"></sp-icon></button>
                 </td>
               </tr>
               <tr *ngIf="!recharges().length"><td colspan="7" class="admin-muted admin-center">Aún no hay recargas.</td></tr>
@@ -214,7 +214,7 @@
       <div class="warn-box admin-gap">Los parqueaderos ya no podrán comprarlo. El historial y los pagos que ya están en curso no cambian. Esta acción no se puede deshacer; si solo quieres ocultarlo, apaga "Visible".</div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" (click)="deletingRecharge.set(null)">Cancelar</button>
-        <button type="button" class="btn btn-r" (click)="confirmDeleteRecharge()" [disabled]="saving()">{{ saving() ? 'Eliminando...' : '🗑 Eliminar plan' }}</button>
+        <button type="button" class="btn btn-r" (click)="confirmDeleteRecharge()" [disabled]="saving()"><sp-icon name="trash" *ngIf="!saving()"></sp-icon> {{ saving() ? 'Eliminando...' : 'Eliminar plan' }}</button>
       </div>
     </div>
   </div>
@@ -229,7 +229,7 @@
       <div class="fg mb16"><label class="fl" for="rName">Nombre <span>*</span></label><input class="fi" id="rName" name="rName" [(ngModel)]="f.name" maxlength="60" placeholder="Recarga 500 entradas"></div>
       <div class="fg mb16"><label class="fl" for="rDesc">Descripción</label><input class="fi" id="rDesc" name="rDesc" [(ngModel)]="f.description" maxlength="300"></div>
       <div class="form-grid-3 mb16">
-        <div class="fg"><label class="fl" for="rPrice">Valor a pagar <span>*</span></label><input class="fi" id="rPrice" name="rPrice" type="number" min="0" step="1000" [(ngModel)]="f.price"></div>
+        <div class="fg"><label class="fl" for="rPrice">Valor a pagar <span>*</span></label><input class="fi" id="rPrice" spMoney name="rPrice" [(ngModel)]="f.price"></div>
         <div class="fg"><label class="fl" for="rEntries">Entradas que da <span>*</span></label><input class="fi" id="rEntries" name="rEntries" type="number" min="1" [(ngModel)]="f.entries"></div>
         <div class="fg"><label class="fl" for="rOrder">Orden</label><input class="fi" id="rOrder" name="rOrder" type="number" [(ngModel)]="f.sortOrder" placeholder="Auto"></div>
       </div>

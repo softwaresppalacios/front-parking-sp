@@ -10,15 +10,15 @@
           <option *ngFor="let type of vehicleTypes" [value]="type">{{ context.vehicleName(type) }}</option>
         </select>
       </div>
-      <button class="btn-primary" type="submit" [disabled]="loading()">↗ {{ loading() ? 'Generando...' : 'Generar' }}</button>
-      <button class="btn-excel" type="button" (click)="exportCsv()" [disabled]="!report()">📊 Excel</button>
-      <button class="btn-secondary" type="button" (click)="print()">↓ PDF</button>
+      <button class="btn-primary" type="submit" [disabled]="loading()"><sp-icon name="chart-line"></sp-icon> {{ loading() ? 'Generando...' : 'Generar' }}</button>
+      <button class="btn-excel" type="button" (click)="exportCsv()" [disabled]="!report()"><sp-icon name="file-spreadsheet"></sp-icon> Excel</button>
+      <button class="btn-secondary" type="button" (click)="print()"><sp-icon name="file-type-pdf"></sp-icon> PDF</button>
     </div>
   </form>
 
   <div class="card mb20" *ngIf="error() && !report()">
     <div class="empty-state" style="padding:30px">
-      <div class="icon">⚠</div>
+      <div class="icon"><sp-icon name="alert-triangle"></sp-icon></div>
       <div class="title">No se pudo generar el reporte</div>
       <div class="text">{{ error() }}</div>
     </div>
@@ -46,7 +46,7 @@
         <div class="card-title">Por tipo de vehículo</div>
         <div style="padding:8px 0">
           <ng-container *ngFor="let row of byType()">
-            <div class="dist-row"><span>{{ row.label }} · {{ row.entries }} entradas</span><span [style.color]="row.color">{{ money(row.revenue) }} — {{ row.pct }}%</span></div>
+            <div class="dist-row"><span><sp-icon [name]="row.icon"></sp-icon> {{ row.label }} · {{ row.entries }} entradas</span><span [style.color]="row.color">{{ money(row.revenue) }} — {{ row.pct }}%</span></div>
             <div class="pbar"><div class="pfill {{ row.fill }}" [style.width.%]="row.pct"></div></div>
           </ng-container>
           <div class="empty-note" *ngIf="!byType().length">Sin movimientos en el período.</div>
@@ -57,8 +57,8 @@
     <div class="g2 mb20">
       <div class="card">
         <div class="card-title">Por método de pago</div>
-        <div class="calc-row"><span>💵 Efectivo</span><span>{{ money(totals.cashRevenue) }}</span></div>
-        <div class="calc-row"><span>🌐 En línea</span><span>{{ money(totals.onlineRevenue) }}</span></div>
+        <div class="calc-row"><span><sp-icon name="cash"></sp-icon> Efectivo</span><span>{{ money(totals.cashRevenue) }}</span></div>
+        <div class="calc-row"><span><sp-icon name="world"></sp-icon> En línea</span><span>{{ money(totals.onlineRevenue) }}</span></div>
         <div class="pbar" style="margin-top:10px"><div class="pfill green" [style.width.%]="methodPct()"></div></div>
         <div class="form-hint" style="margin-top:4px">{{ methodPct() }}% en efectivo</div>
       </div>
@@ -81,7 +81,7 @@
               <td class="td-mono sm muted">{{ shortDate(dateKey(row.paidAt)) }} {{ hhmm(row.paidAt) }}</td>
               <td><span class="chip sm" [class.amber]="row.concept === 'MONTHLY'" [class.blue]="row.concept !== 'MONTHLY'">{{ row.concept === 'MONTHLY' ? 'Mensualidad' : 'Parqueo' }}</span></td>
               <td><span class="plate">{{ plate(row.plate) || '—' }}</span></td>
-              <td><span class="tbadge {{ meta(row.vehicleType || 'CAR').cls }}" *ngIf="row.vehicleType">{{ meta(row.vehicleType).emoji }} {{ meta(row.vehicleType).short }}</span></td>
+              <td><span class="tbadge {{ meta(row.vehicleType || 'CAR').cls }}" *ngIf="row.vehicleType"><sp-icon [name]="meta(row.vehicleType).icon"></sp-icon> {{ meta(row.vehicleType).short }}</span></td>
               <td class="td-mono sm">{{ row.checkedInAt ? hhmm(row.checkedInAt) : '—' }}</td>
               <td class="td-mono sm">{{ row.checkedOutAt ? hhmm(row.checkedOutAt) : '—' }}</td>
               <td class="td-mono sm muted">{{ duration(row) }}</td>

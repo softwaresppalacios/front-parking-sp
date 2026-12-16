@@ -13,6 +13,7 @@ import {
 import { ParkingContextService } from '../../../core/state/parking-context.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { apiErrorMessage, money, tenantHeaders, tenantIdFromRoute, writeStorage } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 const BASE = `${API.subscription}/subscription`;
 /** Estados de SP-Pagos en los que el cobro ya no se puede pagar. */
@@ -22,7 +23,7 @@ const FINAL_CHECKOUT = ['APPROVED', 'REJECTED', 'EXPIRED'];
 @Component({
   selector: 'recharges-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './recharges-page.component.html',
   styleUrl: './recharges-page.component.css'
 })
@@ -133,7 +134,7 @@ export class RechargesPageComponent {
           return;
         }
         writeStorage(LAST_CHECKOUT_KEY, { reference: result.reference!, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
-        this.toast.info('Te llevamos a SP-Pagos para completar el pago...', '💳');
+        this.toast.info('Te llevamos a SP-Pagos para completar el pago...', 'credit-card');
         window.location.href = result.checkoutUrl;
       },
       error: err => this.fail(err, 'No se pudo iniciar el pago')

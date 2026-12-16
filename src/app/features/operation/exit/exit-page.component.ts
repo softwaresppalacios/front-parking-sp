@@ -11,11 +11,13 @@ import { ToastService } from '../../../core/ui/toast.service';
 import {
   apiErrorMessage, cleanPlate, dateKey, shortDate, estimateCharge, helmetLockersOf, displayPlate, durationText, formatPlate, hhmm, minutesBetween, money, paymentMethodMeta, tenantHeaders, tenantIdFromRoute, vehicleIdLabel, vehicleMeta
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 @Component({
   selector: 'exit-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule],
   templateUrl: './exit-page.component.html'
 })
 export class ExitPageComponent {
@@ -314,7 +316,7 @@ export class ExitPageComponent {
           : amount > 0 ? `Cobro: ${money(amount)} (${paymentMethodMeta(closed.paymentMethod).label.toLowerCase()})` : 'Sin cobro';
         const discountText = Number(closed.discountAmount) > 0 ? ` · descuento ${money(closed.discountAmount)}` : '';
         this.toast.ok(`Salida de ${this.idOf(closed)} registrada. ${charge}${discountText}`);
-        if (released) window.setTimeout(() => this.toast.info(`${released} liberados`, '🔓'), 1000);
+        if (released) window.setTimeout(() => this.toast.info(`${released} liberados`, 'lock-open'), 1000);
         this.found.set(null);
         this.search = '';
         this.total.set(0);

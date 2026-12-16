@@ -4,11 +4,12 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, roleLabel } from '../../core/auth/auth.service';
 import { ParkingContextService } from '../../core/state/parking-context.service';
 import { initials } from '../../core/utils';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'parking-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [IconComponent, CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './parking-sidebar.component.html'
 })
 export class ParkingSidebarComponent {

@@ -12,6 +12,7 @@ import {
   paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta, VEHICLE_TYPES
 } from '../../../core/utils';
 import { downloadExcel } from '../../../core/utils/excel';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Filters = { from: string; to: string; type: string };
 
@@ -28,7 +29,7 @@ const CHART_DAYS = 31;
 @Component({
   selector: 'reports-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './reports-page.component.html'
 })
 export class ReportsPageComponent {
@@ -61,7 +62,8 @@ export class ReportsPageComponent {
     const total = Math.max(1, rows.reduce((sum, row) => sum + Number(row.revenue || 0), 0));
     return rows.map(row => ({
       ...row,
-      label: `${vehicleMeta(row.vehicleType).emoji} ${vehicleMeta(row.vehicleType).short}s`,
+      label: `${vehicleMeta(row.vehicleType).short}s`,
+      icon: vehicleMeta(row.vehicleType).icon,
       pct: Math.round(Number(row.revenue || 0) / total * 100),
       ...(TYPE_STYLE[row.vehicleType] ?? TYPE_STYLE['CAR'])
     }));
@@ -86,7 +88,7 @@ export class ReportsPageComponent {
       next: report => {
         this.report.set(report);
         this.loading.set(false);
-        if (announce) this.toast.ok(`${report.totals.entries} entradas y ${report.payments.length} cobros en el período`, '↗');
+        if (announce) this.toast.ok(`${report.totals.entries} entradas y ${report.payments.length} cobros en el período`, 'chart-line');
       },
       error: err => {
         const message = apiErrorMessage(err, 'No se pudo generar el reporte');
@@ -111,7 +113,7 @@ export class ReportsPageComponent {
         paymentMethodMeta(row.method).label, Number(row.amount) || 0, row.registeredByName || '', row.description || ''
       ])
     ], { sheetName: 'Cobros', moneyColumns: ['Valor'] })
-      .then(() => this.toast.ok('Reporte exportado a Excel', '📊'))
+      .then(() => this.toast.ok('Reporte exportado a Excel', 'file-spreadsheet'))
       .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 

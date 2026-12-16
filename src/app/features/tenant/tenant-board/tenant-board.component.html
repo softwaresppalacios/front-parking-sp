@@ -9,7 +9,7 @@
       </div>
       <div style="display:flex;gap:10px;align-items:center">
         <span class="chip red">{{ auth.tenants().length }} parqueaderos</span>
-        <a class="btn-secondary admin-link" routerLink="/admin" *ngIf="auth.isPlatformAdmin()">🛠 Super administrador</a>
+        <a class="btn-secondary admin-link" routerLink="/admin" *ngIf="auth.isPlatformAdmin()"><sp-icon name="tool"></sp-icon> Super administrador</a>
         <button class="btn-secondary" (click)="logout()">Cerrar sesión</button>
       </div>
     </header>
@@ -25,7 +25,7 @@
 
     <div class="card" *ngIf="!auth.tenants().length">
       <div class="empty-state" style="padding:30px">
-        <div class="icon">🅿️</div>
+        <div class="icon"><sp-icon name="parking"></sp-icon></div>
         <div class="title">Aún no tienes parqueaderos</div>
         <div class="text">Crea el primero con el formulario de arriba.</div>
       </div>

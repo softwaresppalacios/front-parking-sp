@@ -14,8 +14,8 @@
       </select>
     </div>
     <div class="rc-actions">
-      <button class="btn-primary" type="submit" [disabled]="loading()">⌕ {{ loading() ? 'Filtrando...' : 'Filtrar' }}</button>
-      <button class="btn-excel all" type="button" (click)="exportAll()">📊 Exportar todo</button>
+      <button class="btn-primary" type="submit" [disabled]="loading()"><sp-icon name="search"></sp-icon> {{ loading() ? 'Filtrando...' : 'Filtrar' }}</button>
+      <button class="btn-excel all" type="button" (click)="exportAll()"><sp-icon name="file-spreadsheet"></sp-icon> Exportar todo</button>
     </div>
   </form>
 
@@ -62,8 +62,8 @@
         </div>
       </div>
       <div style="display:flex;gap:10px">
-        <button class="btn-excel" (click)="exportDetail()">📥 Exportar Excel — {{ date(row) }}</button>
-        <button class="btn btn-ghost" (click)="selected.set(null)">✕ Cerrar</button>
+        <button class="btn-excel" (click)="exportDetail()"><sp-icon name="download"></sp-icon> Exportar Excel — {{ date(row) }}</button>
+        <button class="btn btn-ghost" (click)="selected.set(null)"><sp-icon name="x"></sp-icon> Cerrar</button>
       </div>
     </div>
     <div class="rc-totals">
@@ -89,11 +89,11 @@
             <ng-container *ngIf="paymentRow(payment) as m">
               <td class="td-mono xs">#{{ i + 1 }}</td>
               <td><span class="plate">{{ m.plate }}</span></td>
-              <td><span class="tbadge {{ meta(m.vehicleType).cls }}">{{ meta(m.vehicleType).emoji }} {{ m.monthly ? 'Mensual' : meta(m.vehicleType).short }}</span></td>
+              <td><span class="tbadge {{ meta(m.vehicleType).cls }}"><sp-icon [name]="meta(m.vehicleType).icon"></sp-icon> {{ m.monthly ? 'Mensual' : meta(m.vehicleType).short }}</span></td>
               <td class="td-mono sm">{{ m.entry }}</td>
               <td class="td-mono sm">{{ m.exit }}</td>
               <td class="td-mono sm muted">{{ m.duration }}</td>
-              <td><span class="chip sm {{ method(payment.method).cls }}" [title]="payment.onlineReference ? 'Ref: ' + payment.onlineReference : ''">{{ method(payment.method).icon }} {{ method(payment.method).label }}</span></td>
+              <td><span class="chip sm {{ method(payment.method).cls }}" [title]="payment.onlineReference ? 'Ref: ' + payment.onlineReference : ''"><sp-icon *ngIf="method(payment.method).icon as icon" [name]="icon"></sp-icon> {{ method(payment.method).label }}</span></td>
               <td style="font-size:11px;color:var(--text3)">{{ payment.registeredByName || '—' }}</td>
               <td class="td-money">{{ money(payment.amount) }}</td>
             </ng-container>

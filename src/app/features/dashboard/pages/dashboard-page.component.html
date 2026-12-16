@@ -20,7 +20,7 @@
     <div class="stat-card amber">
       <div class="stat-label">Mensualidades</div>
       <div class="stat-value">{{ context.expiringSubscriptions().length }}</div>
-      <div class="stat-sub amber" *ngIf="context.expiringSubscriptions().length; else monthlyOk">⚠ vencen pronto</div>
+      <div class="stat-sub amber" *ngIf="context.expiringSubscriptions().length; else monthlyOk"><sp-icon name="alert-triangle"></sp-icon> vencen pronto</div>
       <ng-template #monthlyOk><div class="stat-sub green">{{ context.activeSubscriptions().length }} activas · al día</div></ng-template>
     </div>
   </div>
@@ -29,22 +29,22 @@
     <div class="card">
       <div class="card-title">Mapa de Ocupación — Tiempo Real</div>
       <ng-container *ngIf="context.manageResources(); else unmanagedMap">
-        <div class="zone-label">🚗 Zona Carros ({{ carSlots().length }} espacios)</div>
+        <div class="zone-label"><sp-icon name="car"></sp-icon> Zona Carros ({{ carSlots().length }} espacios)</div>
         <div class="slots-grid">
           <div class="slot {{ slot.state }}" *ngFor="let slot of carSlots()" (click)="openSlot(slot)"
                [title]="slot.state === 'libre' ? 'Registrar entrada en ' + slot.code : 'Registrar salida de ' + slot.plate">
             <div class="slot-num">{{ slot.code }}</div>
-            <div class="slot-icon">{{ slot.icon }}</div>
+            <div class="slot-icon"><sp-icon [name]="slot.icon"></sp-icon></div>
             <div class="slot-plate" *ngIf="slot.plate">{{ slot.plate }}</div>
           </div>
           <div class="empty-note" *ngIf="!carSlots().length">Sin espacios de carro configurados.</div>
         </div>
-        <div class="zone-label">🏍 Zona Motos ({{ motoSlots().length }} espacios)</div>
+        <div class="zone-label"><sp-icon name="motorbike"></sp-icon> Zona Motos ({{ motoSlots().length }} espacios)</div>
         <div class="slots-grid">
           <div class="slot {{ slot.state }}" *ngFor="let slot of motoSlots()" (click)="openSlot(slot)"
                [title]="slot.state === 'libre' ? 'Registrar entrada en ' + slot.code : 'Registrar salida de ' + slot.plate">
             <div class="slot-num">{{ slot.code }}</div>
-            <div class="slot-icon">{{ slot.icon }}</div>
+            <div class="slot-icon"><sp-icon [name]="slot.icon"></sp-icon></div>
             <div class="slot-plate" *ngIf="slot.plate">{{ slot.plate }}</div>
           </div>
           <div class="empty-note" *ngIf="!motoSlots().length">Sin espacios de moto configurados.</div>
@@ -57,7 +57,7 @@
       </ng-container>
       <ng-template #unmanagedMap>
         <div class="empty-state">
-          <div class="icon">🅿️</div>
+          <div class="icon"><sp-icon name="parking"></sp-icon></div>
           <div class="title">{{ vehiclesInside() }} vehículos adentro</div>
           <div class="text">Esta sede no usa asignación automática de espacios. Actívala en Configuración.</div>
         </div>
@@ -101,7 +101,7 @@
         <tbody>
           <tr *ngFor="let ticket of recentTickets()">
             <td><span class="plate">{{ idOf(ticket) }}</span></td>
-            <td><span class="tbadge {{ meta(ticket.vehicleType).cls }}">{{ meta(ticket.vehicleType).emoji }} {{ meta(ticket.vehicleType).short }}</span></td>
+            <td><span class="tbadge {{ meta(ticket.vehicleType).cls }}"><sp-icon [name]="meta(ticket.vehicleType).icon"></sp-icon> {{ meta(ticket.vehicleType).short }}</span></td>
             <td class="td-mono">{{ hhmm(ticket.checkedInAt) }}</td>
             <td class="td-mono red">{{ ticket.spaceCode || '—' }}</td>
             <td class="td-mono amber">{{ ticket.keySlotCode || helmets(ticket).join(', ') || '—' }}</td>

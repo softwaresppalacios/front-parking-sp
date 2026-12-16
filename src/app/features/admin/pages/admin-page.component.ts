@@ -13,6 +13,8 @@ import {
 import { ToastService } from '../../../core/ui/toast.service';
 import { DeleteTenantDialogComponent } from '../../../core/ui/delete-tenant-dialog.component';
 import { apiErrorMessage, money } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 const ADMIN = `${API.subscription}/admin`;
 
@@ -32,7 +34,7 @@ const MODE_LABEL: Record<string, string> = { ACTIVE: 'Con saldo', EMPTY: 'Sin sa
 @Component({
   selector: 'admin-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DeleteTenantDialogComponent],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule, RouterLink, DeleteTenantDialogComponent],
   templateUrl: './admin-page.component.html',
   styleUrl: './admin-page.component.css'
 })

@@ -14,6 +14,8 @@ import {
   apiErrorMessage, VEHICLE_TYPES, cleanPlate, dateKey, daysUntil, displayPlate, requiresPlate, vehicleIdLabel, formatPlate, hhmm, money, parseDateKey, paymentMethodMeta, readStorage, shortDate,
   tenantHeaders, tenantIdFromRoute, vehicleMeta, whatsappUrl, writeStorage
 } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 type Status = 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 type Tab = Status;
@@ -24,7 +26,7 @@ const DEFAULT_PRICES: Record<string, number> = { CAR: 40000, MOTORCYCLE: 20000, 
 @Component({
   selector: 'monthly-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackdropClickDirective],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule, BackdropClickDirective],
   templateUrl: './monthly-page.component.html'
 })
 export class MonthlyPageComponent {
@@ -136,7 +138,7 @@ export class MonthlyPageComponent {
   }
 
   typeOption(type: string) {
-    return `${vehicleMeta(type).emoji} ${vehicleMeta(type).short}`;
+    return vehicleMeta(type).short;
   }
 
   save() {
@@ -324,7 +326,7 @@ export class MonthlyPageComponent {
         this.reminding.set('');
         this.context.refreshSubscriptions();
         if (status.sent) {
-          this.toast.ok(`Recordatorio enviado por WhatsApp a ${first}`, '📲');
+          this.toast.ok(`Recordatorio enviado por WhatsApp a ${first}`, 'brand-whatsapp');
         } else {
           this.offerManualReminder(item, status.error || 'No se pudo enviar el recordatorio');
         }
@@ -393,11 +395,11 @@ export class MonthlyPageComponent {
     const status = subscription.paymentWhatsapp;
     if (status?.sent) {
       this.lastWelcome.set('');
-      window.setTimeout(() => this.toast.info(`Confirmación de pago enviada por WhatsApp a ${subscription.customerName}`, '📲'), 900);
+      window.setTimeout(() => this.toast.info(`Confirmación de pago enviada por WhatsApp a ${subscription.customerName}`, 'brand-whatsapp'), 900);
       return;
     }
     if (status && !status.sent) {
-      window.setTimeout(() => this.toast.info(`No se envió la confirmación por WhatsApp: ${status.error || 'error desconocido'}. Puedes enviarla desde tu WhatsApp.`, '⚠️'), 900);
+      window.setTimeout(() => this.toast.info(`No se envió la confirmación por WhatsApp: ${status.error || 'error desconocido'}. Puedes enviarla desde tu WhatsApp.`, 'alert-triangle'), 900);
     }
     this.prepareConfirmation(subscription, action);
   }

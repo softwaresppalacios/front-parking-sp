@@ -8,6 +8,7 @@ import { AuditEntry, AuditPage } from '../../../core/models';
 import { ToastService } from '../../../core/ui/toast.service';
 import { apiErrorMessage, dateKey, hhmm, shortDate, tenantHeaders, tenantIdFromRoute } from '../../../core/utils';
 import { downloadExcel } from '../../../core/utils/excel';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Filters = { from: string; to: string; action: string; actor: string; q: string };
 
@@ -40,7 +41,7 @@ export const AUDIT_ACTIONS: Record<string, { label: string; cls: string }> = {
 @Component({
   selector: 'audit-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './audit-page.component.html'
 })
 export class AuditPageComponent {
@@ -71,7 +72,7 @@ export class AuditPageComponent {
       next: page => {
         this.page.set(page);
         this.loading.set(false);
-        if (announce) this.toast.ok(`${page.entries.length} registros encontrados`, '⌕');
+        if (announce) this.toast.ok(`${page.entries.length} registros encontrados`, 'search');
       },
       error: err => {
         const message = apiErrorMessage(err, 'No se pudo consultar la auditoría');
@@ -97,7 +98,7 @@ export class AuditPageComponent {
         entry.entityRef || '', entry.details || '', entry.source || ''
       ])
     ], { sheetName: 'Auditoría' })
-      .then(() => this.toast.ok('Auditoría exportada a Excel', '📊'))
+      .then(() => this.toast.ok('Auditoría exportada a Excel', 'file-spreadsheet'))
       .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 

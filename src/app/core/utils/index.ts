@@ -2,6 +2,7 @@ import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { GATEWAY_URL } from '../api/api.config';
 import { PricingRule, Schedule } from '../models';
+import type { IconName } from '../../shared/components/icon/icons';
 
 export function tenantIdFromRoute(route: ActivatedRoute): string {
   let current: ActivatedRoute | null = route;
@@ -19,28 +20,36 @@ export function tenantHeaders(tenantId: string) {
 
 /** Formato de pesos del prototipo: $87.000 */
 export function money(value: number | string | null | undefined) {
-  return '$' + Math.round(Number(value) || 0).toLocaleString('es-CO');
+  return '$' + thousands(value);
 }
 
-/** Formato compacto para tarjetas: $1.24M, $240K, $1.815 */
+/** 1500000 -> "1.500.000": punto de miles siempre, tambien en 4 cifras (algunos navegadores dejan "5000" con es-CO). */
+export function thousands(value: number | string | null | undefined) {
+  const amount = Math.round(Number(value) || 0);
+  return (amount < 0 ? '-' : '') + String(Math.abs(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/**
+ * Formato para tarjetas: el valor completo con puntos ($240.000, $1.815.000) y, solo desde
+ * 10 millones, abreviado con coma decimal para que quepa ($12,45 M).
+ */
 export function compactMoney(value: number) {
   const amount = Math.round(Number(value) || 0);
-  if (amount >= 1_000_000) return '$' + trimDecimals(amount / 1_000_000) + 'M';
-  if (amount >= 100_000) return '$' + Math.round(amount / 1000) + 'K';
+  if (Math.abs(amount) >= 10_000_000) return '$' + trimDecimals(amount / 1_000_000) + ' M';
   return money(amount);
 }
 
 function trimDecimals(value: number) {
-  return value.toFixed(2).replace(/\.?0+$/, '');
+  return value.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
 }
 
-export type VehicleMeta = { emoji: string; cls: string; short: string; label: string };
+export type VehicleMeta = { icon: IconName; cls: string; short: string; label: string };
 
 const VEHICLES: Record<string, VehicleMeta> = {
-  CAR: { emoji: '🚗', cls: 'carro', short: 'Carro', label: 'Carro Normal' },
-  MOTORCYCLE: { emoji: '🏍', cls: 'moto', short: 'Moto', label: 'Moto' },
-  HEAVY: { emoji: '🚚', cls: 'pesado', short: 'Pesado', label: 'Carga Pesada' },
-  BICYCLE: { emoji: '🚲', cls: 'bici', short: 'Bici', label: 'Bicicleta' }
+  CAR: { icon: 'car', cls: 'carro', short: 'Carro', label: 'Carro Normal' },
+  MOTORCYCLE: { icon: 'motorbike', cls: 'moto', short: 'Moto', label: 'Moto' },
+  HEAVY: { icon: 'truck', cls: 'pesado', short: 'Pesado', label: 'Carga Pesada' },
+  BICYCLE: { icon: 'bike', cls: 'bici', short: 'Bici', label: 'Bicicleta' }
 };
 
 /**
@@ -59,7 +68,7 @@ export function registerVehicleTypes(rules: { vehicleType: string; displayName: 
     if (rule.requiresPlate !== undefined && rule.requiresPlate !== null) PLATE_REQUIRED[rule.vehicleType] = rule.requiresPlate;
     if (VEHICLES[rule.vehicleType]) continue;
     const moto = rule.category === 'MOTORCYCLE';
-    CUSTOM_VEHICLES[rule.vehicleType] = { emoji: moto ? '🛵' : '🚙', cls: moto ? 'moto' : 'carro', short: rule.displayName, label: rule.displayName, category: moto ? 'MOTORCYCLE' : 'CAR' };
+    CUSTOM_VEHICLES[rule.vehicleType] = { icon: moto ? 'scooter' : 'car-suv', cls: moto ? 'moto' : 'carro', short: rule.displayName, label: rule.displayName, category: moto ? 'MOTORCYCLE' : 'CAR' };
   }
   if (rules.length) VEHICLE_TYPES.splice(0, VEHICLE_TYPES.length, ...rules.map(rule => rule.vehicleType));
 }
@@ -88,7 +97,7 @@ export function vehicleMeta(type: string): VehicleMeta {
   if (VEHICLES[type]) return VEHICLES[type];
   if (CUSTOM_VEHICLES[type]) return CUSTOM_VEHICLES[type];
   const label = humanizeType(type);
-  return { emoji: '🚘', cls: 'carro', short: label, label };
+  return { icon: 'car', cls: 'carro', short: label, label };
 }
 
 export function vehicleLabel(type: string) {
@@ -245,10 +254,10 @@ export function estimateAmount(rule: PricingRule | undefined, minutes: number): 
 }
 
 /** Etiqueta del metodo de pago. DIGITAL es el nombre anterior de ONLINE. */
-export function paymentMethodMeta(method: string | null | undefined) {
-  if (method === 'ONLINE' || method === 'DIGITAL') return { label: 'En línea', icon: '🌐', cls: 'blue' };
-  if (method === 'CASH') return { label: 'Efectivo', icon: '💵', cls: 'green' };
-  return { label: '—', icon: '', cls: '' };
+export function paymentMethodMeta(method: string | null | undefined): { label: string; icon: IconName | null; cls: string } {
+  if (method === 'ONLINE' || method === 'DIGITAL') return { label: 'En línea', icon: 'world', cls: 'blue' };
+  if (method === 'CASH') return { label: 'Efectivo', icon: 'cash', cls: 'green' };
+  return { label: '—', icon: null, cls: '' };
 }
 
 export function whatsappUrl(phone: string | null | undefined, text: string) {

@@ -11,6 +11,7 @@ import {
   shortDate, shortDay, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
 import { downloadExcel } from '../../../core/utils/excel';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Filters = { from: string; to: string; responsible: string; status: '' | 'OPEN' | 'CLOSED' };
 
@@ -18,7 +19,7 @@ type Filters = { from: string; to: string; responsible: string; status: '' | 'OP
 @Component({
   selector: 'cash-reports-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './cash-reports-page.component.html'
 })
 export class CashReportsPageComponent {
@@ -76,7 +77,7 @@ export class CashReportsPageComponent {
       sheetName: 'Turnos de caja',
       moneyColumns: ['Efectivo', 'En línea', 'Por horas/día', 'Mensualidades', 'Total', 'Base', 'Efectivo esperado', 'Efectivo contado', 'Diferencia']
     })
-      .then(() => this.toast.ok('Excel generado con todos los turnos', '📊'))
+      .then(() => this.toast.ok('Excel generado con todos los turnos', 'file-spreadsheet'))
       .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 
@@ -97,7 +98,7 @@ export class CashReportsPageComponent {
           paymentMethodMeta(payment.method).label, payment.onlineReference || '', payment.registeredByName || '', Number(payment.amount) || 0];
       })
     ], { sheetName: `Turno ${this.date(row)}`, headerRow: 7, moneyColumns: ['Valor'], moneyAbove: true })
-      .then(() => this.toast.ok(`Excel exportado: turno del ${this.date(row)}`, '📥'))
+      .then(() => this.toast.ok(`Excel exportado: turno del ${this.date(row)}`, 'download'))
       .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 

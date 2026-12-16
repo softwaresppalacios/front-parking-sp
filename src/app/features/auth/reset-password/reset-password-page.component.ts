@@ -15,12 +15,13 @@ function readResetToken(route: ActivatedRoute): string {
 }
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/ui/toast.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 /** Pagina del enlace que llega al correo: /restablecer-clave#token=... */
 @Component({
   selector: 'reset-password-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink],
   template: `
     <div class="login-screen" [class.leaving]="leaving()">
       <div class="lg-glow a"></div>
@@ -43,12 +44,12 @@ import { ToastService } from '../../../core/ui/toast.service';
           <label class="lg-lbl" for="nConfirm">Confirmar contraseña</label>
           <input type="password" class="lg-inp" id="nConfirm" name="confirm" placeholder="••••••••" autocomplete="new-password" [(ngModel)]="confirm">
           <div class="lg-check">
-            <span [class.ok]="hasLength()">{{ hasLength() ? '✓' : '○' }} 8+ caracteres</span>
-            <span [class.ok]="hasLetter()">{{ hasLetter() ? '✓' : '○' }} letras</span>
-            <span [class.ok]="hasNumber()">{{ hasNumber() ? '✓' : '○' }} números</span>
-            <span [class.ok]="matches()">{{ matches() ? '✓' : '○' }} coinciden</span>
+            <span [class.ok]="hasLength()"><sp-icon [name]="hasLength() ? 'circle-check' : 'circle'"></sp-icon> 8+ caracteres</span>
+            <span [class.ok]="hasLetter()"><sp-icon [name]="hasLetter() ? 'circle-check' : 'circle'"></sp-icon> letras</span>
+            <span [class.ok]="hasNumber()"><sp-icon [name]="hasNumber() ? 'circle-check' : 'circle'"></sp-icon> números</span>
+            <span [class.ok]="matches()"><sp-icon [name]="matches() ? 'circle-check' : 'circle'"></sp-icon> coinciden</span>
           </div>
-          <button type="submit" class="lg-btn" [disabled]="loading()">🔐 &nbsp;{{ loading() ? 'GUARDANDO...' : 'GUARDAR CONTRASEÑA' }}</button>
+          <button type="submit" class="lg-btn" [disabled]="loading()"><sp-icon name="lock"></sp-icon> {{ loading() ? 'GUARDANDO...' : 'GUARDAR CONTRASEÑA' }}</button>
           <div class="lg-error" *ngIf="error()">{{ error() }}</div>
         }
         <div class="lg-foot"><a routerLink="/login">← Volver a iniciar sesión</a></div>
@@ -96,7 +97,7 @@ export class ResetPasswordPageComponent {
     this.loading.set(true);
     this.auth.resetPassword(this.token, this.password).subscribe({
       next: () => {
-        this.toast.ok('Contraseña actualizada. Ya puedes iniciar sesión.', '🔐');
+        this.toast.ok('Contraseña actualizada. Ya puedes iniciar sesión.', 'lock');
         this.leaving.set(true);
         window.setTimeout(() => this.router.navigateByUrl('/login'), 400);
       },

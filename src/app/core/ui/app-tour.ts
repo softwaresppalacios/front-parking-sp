@@ -22,7 +22,7 @@ type TourStep = { selector?: string; title: string; text: string; side?: 'top' |
 
 /** Pasos en orden. Los que apuntan a un elemento que no existe (por ejemplo, menus que el cajero no ve) se omiten. */
 const STEPS: TourStep[] = [
-  { title: '¡Bienvenido a SP Parqueaderos! 👋', text: 'En menos de un minuto te mostramos lo que puedes hacer en la aplicación. Puedes salir del recorrido cuando quieras con la ✕ o la tecla Esc.' },
+  { title: '¡Bienvenido a SP Parqueaderos!', text: 'En menos de un minuto te mostramos lo que puedes hacer en la aplicación. Puedes salir del recorrido cuando quieras con la ✕ o la tecla Esc.' },
   { selector: '.sb-status', title: 'Estado del parqueadero', text: 'Indica si el parqueadero está abierto o fuera de horario, según el horario de atención que configures.', side: 'right' },
   { selector: 'a.nav-item[href$="/dashboard"]', title: 'Dashboard', text: 'Tu panel en tiempo real: vehículos adentro, ocupación, ingresos y movimientos del día, mapa de espacios y mensualidades por vencer.', side: 'right' },
   { selector: 'a.nav-item[href$="/entrada"]', title: 'Registrar Entrada', text: 'Registra la placa y el tipo de vehículo, asigna espacio, llave o casilleros de casco y entrega el ticket impreso o por WhatsApp. Si la placa tiene mensualidad, se detecta sola.', side: 'right' },

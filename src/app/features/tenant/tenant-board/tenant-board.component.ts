@@ -8,11 +8,12 @@ import { AuthService, TenantAccess, roleLabel } from '../../../core/auth/auth.se
 import { Tenant } from '../../../core/models';
 import { ToastService } from '../../../core/ui/toast.service';
 import { apiErrorMessage } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'tenant-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './tenant-board.component.html'
 })
 export class TenantBoardComponent {

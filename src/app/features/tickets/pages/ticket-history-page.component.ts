@@ -13,6 +13,7 @@ import { vehicleIdLabel,
   minutesBetween, money, paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
 import { downloadExcel } from '../../../core/utils/excel';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Range = { from: string; to: string };
 type Status = '' | 'INSIDE' | 'OUT';
@@ -25,7 +26,7 @@ const WEEK_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 @Component({
   selector: 'ticket-history-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './ticket-history-page.component.html'
 })
 export class TicketHistoryPageComponent {
@@ -118,7 +119,7 @@ export class TicketHistoryPageComponent {
         this.selected.set(null);
         this.now.set(new Date());
         this.loading.set(false);
-        if (announce) this.toast.ok(`${tickets.length} tickets en el período`, '⌕');
+        if (announce) this.toast.ok(`${tickets.length} tickets en el período`, 'search');
       },
       error: err => {
         const message = apiErrorMessage(err, 'No se pudo cargar el historial de tickets');
@@ -167,7 +168,7 @@ export class TicketHistoryPageComponent {
         ticket.status === 'ACTIVE' ? 'Adentro' : 'Salió'
       ])
     ], { sheetName: 'Tickets', moneyColumns: ['Valor'] })
-      .then(() => this.toast.ok('Historial exportado a Excel', '📊'))
+      .then(() => this.toast.ok('Historial exportado a Excel', 'file-spreadsheet'))
       .catch(() => this.toast.err('No se pudo generar el archivo de Excel'));
   }
 

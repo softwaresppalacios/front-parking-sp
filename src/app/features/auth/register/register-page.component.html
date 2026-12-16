@@ -14,7 +14,7 @@
       <div class="lg-or"><span>o con tu correo</span></div>
     } @else {
       <div class="lg-google-on">
-        <span>✓ Cuenta de Google: <b>{{ form.email }}</b></span>
+        <span><sp-icon name="check"></sp-icon> Cuenta de Google: <b>{{ form.email }}</b></span>
         <button type="button" (click)="cancelGoogle()">Usar correo y contraseña</button>
       </div>
     }
@@ -37,10 +37,10 @@
       </div>
     </div>
     <div class="lg-check">
-      <span [class.ok]="hasLength()">{{ hasLength() ? '✓' : '○' }} 8+ caracteres</span>
-      <span [class.ok]="hasLetter()">{{ hasLetter() ? '✓' : '○' }} letras</span>
-      <span [class.ok]="hasNumber()">{{ hasNumber() ? '✓' : '○' }} números</span>
-      <span [class.ok]="matches()">{{ matches() ? '✓' : '○' }} coinciden</span>
+      <span [class.ok]="hasLength()"><sp-icon [name]="hasLength() ? 'circle-check' : 'circle'"></sp-icon> 8+ caracteres</span>
+      <span [class.ok]="hasLetter()"><sp-icon [name]="hasLetter() ? 'circle-check' : 'circle'"></sp-icon> letras</span>
+      <span [class.ok]="hasNumber()"><sp-icon [name]="hasNumber() ? 'circle-check' : 'circle'"></sp-icon> números</span>
+      <span [class.ok]="matches()"><sp-icon [name]="matches() ? 'circle-check' : 'circle'"></sp-icon> coinciden</span>
     </div>
     }
 
@@ -52,7 +52,7 @@
     <label class="lg-lbl" for="rAddress">Dirección <span class="lg-optional">(opcional)</span></label>
     <input class="lg-inp" id="rAddress" name="branchAddress" placeholder="Cll 25 #18-40, Pasto" autocomplete="street-address" [(ngModel)]="form.branchAddress">
 
-    <button type="submit" class="lg-btn" style="margin-top:6px" [disabled]="loading()">✓ &nbsp;{{ loading() ? 'CREANDO CUENTA...' : 'CREAR MI CUENTA' }}</button>
+    <button type="submit" class="lg-btn" style="margin-top:6px" [disabled]="loading()"><sp-icon name="check"></sp-icon> {{ loading() ? 'CREANDO CUENTA...' : 'CREAR MI CUENTA' }}</button>
     <div class="lg-error" *ngIf="error()">{{ error() }}</div>
     <div class="lg-foot">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></div>
   </form>

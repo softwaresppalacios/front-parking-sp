@@ -6,6 +6,7 @@ import { API } from '../../../core/api/api.config';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LAST_CHECKOUT_KEY, LastCheckout, PaymentStatus, entries } from '../../../core/models/subscription';
 import { apiErrorMessage, money, readStorage, tenantHeaders } from '../../../core/utils';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 const BASE = `${API.subscription}/subscription`;
 /** Mientras SP-Pagos procesa, se vuelve a consultar cada 5 s durante 3 minutos. */
@@ -21,7 +22,7 @@ type View = 'loading' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'EXPIRED' | 'error
 @Component({
   selector: 'payment-result-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [IconComponent, CommonModule, RouterLink],
   template: `
     <div class="login-screen">
       <div class="lg-glow a"></div>
@@ -34,34 +35,34 @@ type View = 'loading' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'EXPIRED' | 'error
 
         @switch (view()) {
           @case ('loading') {
-            <div class="pr-icon pr-spin">⏳</div>
+            <div class="pr-icon pr-spin pr-muted"><sp-icon name="hourglass"></sp-icon></div>
             <div class="lg-title">Consultando tu pago...</div>
             <div class="lg-hint">Estamos confirmando el estado con SP-Pagos.</div>
           }
           @case ('APPROVED') {
-            <div class="pr-icon">✅</div>
+            <div class="pr-icon pr-ok"><sp-icon name="circle-check"></sp-icon></div>
             <div class="lg-title pr-ok">¡Pago aprobado!</div>
             <div class="lg-hint">Se sumaron <b>{{ entries(result()?.movement?.entriesDelta) }}</b> a tu saldo.</div>
           }
           @case ('PENDING') {
-            <div class="pr-icon pr-spin">🔄</div>
+            <div class="pr-icon pr-spin pr-warn"><sp-icon name="refresh"></sp-icon></div>
             <div class="lg-title pr-warn">Pago en proceso</div>
             <div class="lg-hint">
               {{ pollsLeft() > 0 ? 'SP-Pagos todavía está confirmando el pago. Esta página se actualiza sola.' : 'El pago sigue en proceso. Puede tardar unos minutos (PSE a veces tarda más); las entradas se suman solas cuando se apruebe.' }}
             </div>
           }
           @case ('REJECTED') {
-            <div class="pr-icon">❌</div>
+            <div class="pr-icon pr-bad"><sp-icon name="circle-x"></sp-icon></div>
             <div class="lg-title pr-bad">Pago rechazado</div>
             <div class="lg-hint">No se realizó ningún cobro ni se sumaron entradas. Puedes intentarlo de nuevo con otro medio de pago.</div>
           }
           @case ('EXPIRED') {
-            <div class="pr-icon">⌛</div>
+            <div class="pr-icon pr-muted"><sp-icon name="clock-x"></sp-icon></div>
             <div class="lg-title pr-muted">El pago venció</div>
             <div class="lg-hint">El enlace de pago expiró sin completarse. Inicia una recarga nueva cuando quieras.</div>
           }
           @case ('error') {
-            <div class="pr-icon">⚠️</div>
+            <div class="pr-icon"><sp-icon name="alert-triangle"></sp-icon></div>
             <div class="lg-title">No pudimos consultar el pago</div>
             <div class="lg-hint">{{ error() }}</div>
           }
@@ -94,7 +95,7 @@ type View = 'loading' | 'APPROVED' | 'PENDING' | 'REJECTED' | 'EXPIRED' | 'error
   `,
   styles: [`
     .pr-card { text-align: center; max-width: 460px; }
-    .pr-icon { font-size: 52px; line-height: 1; margin: 6px 0 12px; }
+    .pr-icon { font-size: 56px; line-height: 1; margin: 6px 0 12px; display: flex; justify-content: center; }
     .pr-spin { animation: prPulse 1.4s ease-in-out infinite; }
     @keyframes prPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
     .pr-ok { color: #059669; }

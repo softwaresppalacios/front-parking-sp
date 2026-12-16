@@ -25,8 +25,8 @@
           </td>
           <td style="white-space:nowrap;text-align:right">
             <ng-container *ngIf="member.role !== 'OWNER'">
-              <button class="btn btn-ghost sm" type="button" title="Asignar nueva contraseña temporal" (click)="resetPassword(member)">🔑</button>
-              <button class="btn btn-ghost sm" type="button" title="Quitar acceso" style="margin-left:4px" (click)="remove(member)">✕</button>
+              <button class="btn btn-ghost sm" type="button" title="Asignar nueva contraseña temporal" (click)="resetPassword(member)"><sp-icon name="key"></sp-icon></button>
+              <button class="btn btn-ghost sm" type="button" title="Quitar acceso" style="margin-left:4px" (click)="remove(member)"><sp-icon name="x"></sp-icon></button>
             </ng-container>
           </td>
         </tr>
@@ -67,14 +67,14 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="form.set(null)">Cancelar</button>
-      <button type="submit" class="btn btn-g" [disabled]="saving()">✓ {{ saving() ? 'Guardando...' : 'Agregar usuario' }}</button>
+      <button type="submit" class="btn btn-g" [disabled]="saving()"><sp-icon name="check"></sp-icon> {{ saving() ? 'Guardando...' : 'Agregar usuario' }}</button>
     </div>
   </form>
 </div>
 
 <div class="modal-overlay" *ngIf="credentials() as data" (backdropClick)="credentials.set(null)">
   <div class="modal" (click)="$event.stopPropagation()">
-    <div class="modal-title">✓ {{ data.title }}</div>
+    <div class="modal-title"><sp-icon name="check"></sp-icon> {{ data.title }}</div>
     <div style="display:grid;gap:10px">
       <div style="font-size:13px">Entrega estos datos de acceso a <b>{{ data.fullName }}</b>:</div>
       <div class="sub-box" style="font-family:var(--fm);font-size:13px;line-height:1.8">
@@ -87,7 +87,7 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="copyCredentials()">📋 Copiar</button>
+      <button type="button" class="btn btn-ghost" (click)="copyCredentials()"><sp-icon name="copy"></sp-icon> Copiar</button>
       <button type="button" class="btn btn-g" (click)="credentials.set(null)">Listo</button>
     </div>
   </div>

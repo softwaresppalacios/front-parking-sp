@@ -5,12 +5,12 @@
   <div class="main">
     <div class="topbar">
       <div class="topbar-left">
-        <button type="button" class="menu-btn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-label="Abrir menú">☰</button>
+        <button type="button" class="menu-btn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-label="Abrir menú"><sp-icon name="menu-2"></sp-icon></button>
         <div class="page-title">{{ title() }}</div>
       </div>
       <div class="topbar-right">
         <div class="topbar-time">{{ clock() }}</div>
-        <button class="btn-primary topbar-cta" routerLink="entrada">↓ <span class="cta-long">Nueva Entrada</span><span class="cta-short">Entrada</span></button>
+        <button class="btn-primary topbar-cta" routerLink="entrada"><sp-icon name="square-rounded-arrow-down"></sp-icon> <span class="cta-long">Nueva Entrada</span><span class="cta-short">Entrada</span></button>
       </div>
     </div>
     <div class="content">

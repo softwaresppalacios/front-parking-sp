@@ -7,11 +7,12 @@ import { API } from '../../../core/api/api.config';
 import { AuthService, Session } from '../../../core/auth/auth.service';
 import { GoogleSigninButtonComponent } from '../../../core/auth/google-signin-button.component';
 import { ToastService } from '../../../core/ui/toast.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'login-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, GoogleSigninButtonComponent],
+  imports: [IconComponent, CommonModule, FormsModule, RouterLink, GoogleSigninButtonComponent],
   templateUrl: './login-page.component.html'
 })
 export class LoginPageComponent {
@@ -51,7 +52,7 @@ export class LoginPageComponent {
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         if (err.status === 404) {
-          this.toast.info('Tu correo de Google aún no tiene cuenta. Completa los datos de tu parqueadero.', '🅿️');
+          this.toast.info('Tu correo de Google aún no tiene cuenta. Completa los datos de tu parqueadero.', 'parking');
           this.router.navigateByUrl('/registro', { state: { googleCredential: credential } });
           return;
         }
@@ -61,7 +62,7 @@ export class LoginPageComponent {
   }
 
   private enter(session: Session) {
-    this.toast.ok(`Bienvenido, ${session.user.fullName.split(' ')[0]}`, '👋');
+    this.toast.ok(`Bienvenido, ${session.user.fullName.split(' ')[0]}`, 'mood-smile');
     this.leaving.set(true);
     const target = this.route.snapshot.queryParamMap.get('volver') || this.auth.homeUrl();
     window.setTimeout(() => this.router.navigateByUrl(target), 400);

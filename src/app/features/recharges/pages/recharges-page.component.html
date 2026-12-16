@@ -8,8 +8,8 @@
       <div class="rc-balance-sub">Alcanza para {{ coverage(s.entryCredits) }}.</div>
     </div>
     <div class="rc-balance-rules">
-      <div><span class="rc-rule-icon">🚗</span> Cada vehículo que entra descuenta <strong>1 entrada</strong>, sin importar cuánto tiempo se quede. Su salida va incluida.</div>
-      <div><span class="rc-rule-icon">⭐</span> Cada mes de mensualidad descuenta <strong>{{ entries(s.monthlyCostEntries) }}</strong>. Las entradas de vehículos con mensualidad no descuentan.</div>
+      <div><span class="rc-rule-icon"><sp-icon name="car"></sp-icon></span> Cada vehículo que entra descuenta <strong>1 entrada</strong>, sin importar cuánto tiempo se quede. Su salida va incluida.</div>
+      <div><span class="rc-rule-icon"><sp-icon name="star"></sp-icon></span> Cada mes de mensualidad descuenta <strong>{{ entries(s.monthlyCostEntries) }}</strong>. Las entradas de vehículos con mensualidad no descuentan.</div>
       <div class="rc-usage">Consumo total: {{ entries(s.entriesUsed) }} de vehículos · {{ s.monthlyMonthsCharged.toLocaleString('es-CO') }} {{ s.monthlyMonthsCharged === 1 ? 'mes' : 'meses' }} de mensualidad</div>
     </div>
   </section>
@@ -135,7 +135,7 @@
     <div class="info-box">Te llevaremos a <strong>SP-Pagos</strong> para pagar con Nequi, PSE o tarjeta. Cuando el pago se apruebe, las entradas se suman a tu saldo automáticamente.</div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="buying.set(null)">Cancelar</button>
-      <button type="submit" class="btn btn-r" [disabled]="saving()">{{ saving() ? 'Conectando con SP-Pagos...' : '💳 Ir a pagar' }}</button>
+      <button type="submit" class="btn btn-r" [disabled]="saving()"><sp-icon name="credit-card" *ngIf="!saving()"></sp-icon> {{ saving() ? 'Conectando con SP-Pagos...' : 'Ir a pagar' }}</button>
     </div>
   </form>
 </div>

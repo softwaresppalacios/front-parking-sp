@@ -5,12 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/ui/toast.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 /** Cambio de contraseña. Obligatorio al entrar con la clave temporal que asigno el propietario. */
 @Component({
   selector: 'change-password-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [IconComponent, CommonModule, FormsModule],
   templateUrl: './change-password-page.component.html'
 })
 export class ChangePasswordPageComponent {
@@ -37,7 +38,7 @@ export class ChangePasswordPageComponent {
     this.loading.set(true);
     this.auth.changePassword(this.form.current, this.form.password).subscribe({
       next: () => {
-        this.toast.ok('Contraseña actualizada', '🔐');
+        this.toast.ok('Contraseña actualizada', 'lock');
         this.leaving.set(true);
         window.setTimeout(() => this.router.navigateByUrl(this.auth.homeUrl()), 400);
       },

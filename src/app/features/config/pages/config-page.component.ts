@@ -12,11 +12,13 @@ import { DeleteTenantDialogComponent } from '../../../core/ui/delete-tenant-dial
 import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 import { apiErrorMessage, dayLabel, estimateAmount, money, normalizeAmount, tenantHeaders, tenantIdFromRoute, vehicleMeta } from '../../../core/utils';
 import { MembersCardComponent } from '../components/members-card/members-card.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 @Component({
   selector: 'config-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MembersCardComponent, BackdropClickDirective, DeleteTenantDialogComponent],
+  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule, RouterLink, MembersCardComponent, BackdropClickDirective, DeleteTenantDialogComponent],
   templateUrl: './config-page.component.html'
 })
 export class ConfigPageComponent {

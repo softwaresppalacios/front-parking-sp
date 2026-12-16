@@ -7,6 +7,7 @@ import { AuthService, roleLabel } from '../../../../core/auth/auth.service';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { BackdropClickDirective } from '../../../../shared/directives/backdrop-click.directive';
 import { apiErrorMessage } from '../../../../core/utils';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 type MemberRole = 'OWNER' | 'ADMIN' | 'CASHIER';
 type Member = {
@@ -37,7 +38,7 @@ function temporaryPassword() {
 @Component({
   selector: 'members-card',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackdropClickDirective],
+  imports: [IconComponent, CommonModule, FormsModule, BackdropClickDirective],
   templateUrl: './members-card.component.html'
 })
 export class MembersCardComponent implements OnInit {
@@ -148,7 +149,7 @@ export class MembersCardComponent implements OnInit {
       data.password ? 'Al ingresar te pedirá crear tu propia contraseña.' : ''
     ].filter(Boolean);
     navigator.clipboard.writeText(lines.join('\n')).then(
-      () => this.toast.ok('Datos de acceso copiados', '📋'),
+      () => this.toast.ok('Datos de acceso copiados', 'copy'),
       () => this.toast.err('No se pudo copiar; anótelos manualmente')
     );
   }

@@ -16,9 +16,9 @@
     </div>
     <div class="fg"><label class="fl" for="aQuery">Buscar</label><input class="fi" id="aQuery" name="q" placeholder="Placa, ticket, cliente..." [(ngModel)]="form.q"></div>
     <div class="rc-actions">
-      <button class="btn-primary" type="submit" [disabled]="loading()">⌕ {{ loading() ? 'Buscando...' : 'Filtrar' }}</button>
+      <button class="btn-primary" type="submit" [disabled]="loading()"><sp-icon name="search"></sp-icon> {{ loading() ? 'Buscando...' : 'Filtrar' }}</button>
       <button class="btn-secondary" type="button" (click)="clear()">Limpiar</button>
-      <button class="btn-excel" type="button" (click)="exportCsv()" [disabled]="!page()?.entries?.length">📊 Excel</button>
+      <button class="btn-excel" type="button" (click)="exportCsv()" [disabled]="!page()?.entries?.length"><sp-icon name="file-spreadsheet"></sp-icon> Excel</button>
     </div>
   </form>
 
