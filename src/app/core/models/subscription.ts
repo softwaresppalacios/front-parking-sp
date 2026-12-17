@@ -41,7 +41,8 @@ export type SubscriptionMovement = {
 };
 
 /** Estados del cobro en SP-Pagos. Solo APPROVED suma las entradas. */
-export type CheckoutStatus = 'PENDING' | 'PROCESSING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+/** CANCELLED: el usuario elimino la solicitud de pago en SP Parqueaderos. */
+export type CheckoutStatus = 'PENDING' | 'PROCESSING' | 'APPROVED' | 'REJECTED' | 'EXPIRED' | 'CANCELLED';
 export type DocumentType = 'CC' | 'CE' | 'NIT' | 'PP' | 'TI';
 export const DOCUMENT_TYPES: { value: DocumentType; label: string }[] = [
   { value: 'CC', label: 'Cédula de ciudadanía' },

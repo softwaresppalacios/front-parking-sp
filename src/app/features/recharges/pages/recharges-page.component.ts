@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -44,9 +44,18 @@ export class RechargesPageComponent {
   status = signal<SubscriptionStatus | null>(null);
   catalog = signal<SubscriptionCatalog | null>(null);
   movements = signal<SubscriptionMovement[]>([]);
+  /** Pago en proceso del parqueadero, si hay uno (recarga pendiente con cobro en SP-Pagos). */
+  inProgress = computed(() => this.pending().find(m => !!m.checkoutReference) ?? null);
   pending = computed(() => this.movements().filter(m => m.status === 'PENDING'));
 
   buying = signal<Recharge | null>(null);
+  /**
+   * Pago en proceso (solo se permite uno por parqueadero): el creado desde el formulario o uno anterior.
+   * El formulario ofrece continuarlo en SP-Pagos o eliminarlo para iniciar otro.
+   */
+  started = signal<{ reference: string; checkoutUrl: string | null; itemName: string; amount: number } | null>(null);
+  /** Referencia del cobro que se esta eliminando. */
+  cancelling = signal<string | null>(null);
   discountCode = '';
   redeemCode = '';
   billing: BillingData = this.emptyBilling();
@@ -56,7 +65,18 @@ export class RechargesPageComponent {
     this.load();
   }
 
-  load() {
+  /**
+   * Al volver atras desde SP-Pagos el navegador puede restaurar la pagina tal como quedo (boton en
+   * "Conectando..."): se libera el boton y se recargan las recargas pendientes.
+   */
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent) {
+    if (!event.persisted) return;
+    this.saving.set(false);
+    this.load();
+  }
+
+  load(after?: () => void) {
     this.loading.set(true);
     const options = tenantHeaders(this.tenantId);
     forkJoin({
@@ -69,6 +89,7 @@ export class RechargesPageComponent {
         this.catalog.set(data.catalog);
         this.movements.set(data.movements);
         this.loading.set(false);
+        after?.();
       },
       error: err => {
         this.loading.set(false);
@@ -97,6 +118,7 @@ export class RechargesPageComponent {
 
   openBuy(recharge: Recharge) {
     this.discountCode = '';
+    this.showInProgress();
     this.billingError.set('');
     this.buying.set(recharge);
     // Se proponen los datos del ultimo pago; la primera vez, el nombre y correo del usuario.
@@ -134,17 +156,70 @@ export class RechargesPageComponent {
           return;
         }
         writeStorage(LAST_CHECKOUT_KEY, { reference: result.reference!, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
+        this.started.set({ reference: result.reference!, checkoutUrl: result.checkoutUrl, itemName: result.movement.itemName || recharge.name, amount: Number(result.movement.amount) || 0 });
         this.toast.info('Te llevamos a SP-Pagos para completar el pago...', 'credit-card');
         window.location.href = result.checkoutUrl;
       },
-      error: err => this.fail(err, 'No se pudo iniciar el pago')
+      error: err => {
+        this.fail(err, 'No se pudo iniciar el pago');
+        // Ya hay un pago en proceso: el formulario lo muestra para continuarlo o eliminarlo.
+        if ((err as { status?: number })?.status === 409) this.load(() => this.showInProgress());
+      }
     });
+  }
+
+  /** Muestra en el formulario el pago en proceso (o ninguno). */
+  private showInProgress() {
+    const m = this.inProgress();
+    this.started.set(m ? {
+      reference: m.checkoutReference!, checkoutUrl: this.canContinue(m) ? m.checkoutUrl! : null,
+      itemName: m.itemName || 'Recarga', amount: Number(m.amount) || 0
+    } : null);
   }
 
   continuePayment(m: SubscriptionMovement) {
     if (!m.checkoutUrl || !m.checkoutReference) return;
     writeStorage(LAST_CHECKOUT_KEY, { reference: m.checkoutReference, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
     window.location.href = m.checkoutUrl;
+  }
+
+  /** Vuelve a SP-Pagos con el cobro que se creo desde el formulario. */
+  continueStarted() {
+    const started = this.started();
+    if (!started?.checkoutUrl) return;
+    writeStorage(LAST_CHECKOUT_KEY, { reference: started.reference, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
+    window.location.href = started.checkoutUrl;
+  }
+
+  /**
+   * Elimina una solicitud de pago pendiente para poder iniciar otra sin esperar a que venza. Si SP-Pagos ya la
+   * aprobo, las entradas se suman; si la esta procesando, se deja pendiente.
+   */
+  cancelRequest(reference: string) {
+    if (this.cancelling()) return;
+    this.cancelling.set(reference);
+    this.http.post<SubscriptionMovement>(`${BASE}/checkout/${encodeURIComponent(reference)}/cancel`, {}, tenantHeaders(this.tenantId)).subscribe({
+      next: movement => {
+        this.cancelling.set(null);
+        if (movement.status === 'COMPLETED') {
+          this.toast.ok(`Ese pago ya estaba aprobado: ${entriesDelta(movement.entriesDelta)} sumadas a tu saldo`);
+          this.buying.set(null);
+          this.started.set(null);
+          this.context.refreshBalance();
+        } else if (movement.status === 'PENDING') {
+          this.toast.info('SP-Pagos está procesando este pago. Espera la confirmación antes de intentarlo de nuevo.', 'hourglass');
+        } else {
+          if (this.started()?.reference === reference) this.started.set(null);
+          this.saving.set(false);
+          this.toast.ok('Solicitud de pago eliminada. Ya puedes iniciar un nuevo pago');
+        }
+        this.load();
+      },
+      error: err => {
+        this.cancelling.set(null);
+        this.toast.err(apiErrorMessage(err, 'No se pudo eliminar la solicitud de pago'));
+      }
+    });
   }
 
   redeem() {

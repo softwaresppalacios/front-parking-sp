@@ -155,7 +155,7 @@ export class AdminPageComponent {
   /** Estado del pago para la tabla del resumen. */
   paymentLabel(m: SubscriptionMovement) {
     if (m.status === 'COMPLETED') return m.checkoutReference ? 'Aprobado' : 'Aplicada';
-    if (m.status === 'REJECTED') return m.checkoutStatus === 'EXPIRED' ? 'Vencido' : 'Rechazado';
+    if (m.status === 'REJECTED') return m.checkoutStatus === 'EXPIRED' ? 'Vencido' : m.checkoutStatus === 'CANCELLED' ? 'Eliminado' : 'Rechazado';
     return m.checkoutStatus === 'PROCESSING' ? 'Procesando' : 'Esperando pago';
   }
   paymentChip(m: SubscriptionMovement) {

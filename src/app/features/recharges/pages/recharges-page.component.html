@@ -26,6 +26,9 @@
       <span>{{ m.itemName }} · {{ money(m.amount) }} · solicitada {{ m.createdAt | date:'dd/MM/yy HH:mm' }}</span>
       <span class="rc-pending-actions" *ngIf="m.checkoutReference">
         <button type="button" class="btn btn-r sm" *ngIf="canContinue(m)" (click)="continuePayment(m)">Continuar pago</button>
+        <button type="button" class="btn btn-ghost sm danger" [disabled]="cancelling() === m.checkoutReference" (click)="cancelRequest(m.checkoutReference!)">
+          <sp-icon name="trash"></sp-icon> {{ cancelling() === m.checkoutReference ? 'Eliminando...' : 'Eliminar' }}
+        </button>
         <a class="btn btn-ghost sm" routerLink="/pagos/resultado" [queryParams]="{ reference: m.checkoutReference, parking: tenantId }">Ver estado</a>
       </span>
     </div>
@@ -132,10 +135,22 @@
       </div>
     </div>
     <div class="warn-box mb12" *ngIf="billingError()">{{ billingError() }}</div>
-    <div class="info-box">Te llevaremos a <strong>SP-Pagos</strong> para pagar con Nequi, PSE o tarjeta. Cuando el pago se apruebe, las entradas se suman a tu saldo automáticamente.</div>
+    <div class="info-box" *ngIf="!started()">Te llevaremos a <strong>SP-Pagos</strong> para pagar con Nequi, PSE o tarjeta. Cuando el pago se apruebe, las entradas se suman a tu saldo automáticamente.</div>
+    <div class="warn-box" *ngIf="started() as s">
+      Tienes un pago en proceso: <strong>{{ s.itemName }} por {{ money(s.amount) }}</strong>. Solo se permite uno a la vez:
+      {{ s.checkoutUrl ? 'continúalo en SP-Pagos o elimínalo para iniciar uno nuevo.' : 'elimínalo para iniciar uno nuevo.' }}
+    </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="buying.set(null)">Cancelar</button>
-      <button type="submit" class="btn btn-r" [disabled]="saving()"><sp-icon name="credit-card" *ngIf="!saving()"></sp-icon> {{ saving() ? 'Conectando con SP-Pagos...' : 'Ir a pagar' }}</button>
+      <ng-container *ngIf="started() as s; else newPayment">
+        <button type="button" class="btn btn-ghost danger" [disabled]="cancelling() === s.reference" (click)="cancelRequest(s.reference)">
+          <sp-icon name="trash"></sp-icon> {{ cancelling() === s.reference ? 'Eliminando...' : 'Eliminar solicitud' }}
+        </button>
+        <button type="button" class="btn btn-r" *ngIf="s.checkoutUrl" (click)="continueStarted()"><sp-icon name="credit-card"></sp-icon> Continuar con el pago</button>
+      </ng-container>
+      <ng-template #newPayment>
+        <button type="button" class="btn btn-ghost" (click)="buying.set(null)">Cancelar</button>
+        <button type="submit" class="btn btn-r" [disabled]="saving()"><sp-icon name="credit-card" *ngIf="!saving()"></sp-icon> {{ saving() ? 'Conectando con SP-Pagos...' : 'Ir a pagar' }}</button>
+      </ng-template>
     </div>
   </form>
 </div>
