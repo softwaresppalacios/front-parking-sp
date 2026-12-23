@@ -269,6 +269,13 @@ export function paymentMethodMeta(method: string | null | undefined): { label: s
   return { label: '—', icon: null, cls: '' };
 }
 
+/** Entre 7 y 15 dígitos, con los separadores que sea (misma regla del servidor). */
+export function validPhone(phone: string | null | undefined) {
+  const text = (phone || '').trim();
+  const digits = text.replace(/\D/g, '').length;
+  return /^\+?[\d\s().-]+$/.test(text) && digits >= 7 && digits <= 15;
+}
+
 export function whatsappUrl(phone: string | null | undefined, text: string) {
   let digits = (phone || '').replace(/\D/g, '');
   if (digits.length === 10) digits = `57${digits}`;

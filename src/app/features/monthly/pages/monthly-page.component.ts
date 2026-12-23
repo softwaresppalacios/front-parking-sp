@@ -11,7 +11,7 @@ import { ParkingContextService } from '../../../core/state/parking-context.servi
 import { ToastService } from '../../../core/ui/toast.service';
 import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 import {
-  apiErrorMessage, VEHICLE_TYPES, cleanPlate, dateKey, daysUntil, displayPlate, requiresPlate, vehicleIdLabel, formatPlate, hhmm, money, parseDateKey, paymentMethodMeta, readStorage, shortDate,
+  apiErrorMessage, VEHICLE_TYPES, cleanPlate, dateKey, daysUntil, displayPlate, requiresPlate, vehicleIdLabel, formatPlate, hhmm, money, parseDateKey, paymentMethodMeta, readStorage, shortDate, validPhone,
   tenantHeaders, tenantIdFromRoute, vehicleMeta, whatsappUrl, writeStorage
 } from '../../../core/utils';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
@@ -35,7 +35,7 @@ export class MonthlyPageComponent {
   private toast = inject(ToastService);
   context = inject(ParkingContextService);
   tenantId = tenantIdFromRoute(this.route);
-  /** Propietario o admin: pueden editar y cancelar. Renovar lo puede hacer cualquier rol. */
+  /** Propietario o admin: pueden cambiar placa, tipo y valor, y cancelar. Renovar y corregir los datos personales del cliente lo puede hacer cualquier rol. */
   canManage = inject(AuthService).canManage(this.tenantId);
   vehicleTypes = VEHICLE_TYPES;
   durations = [1, 2, 3, 6, 12];
@@ -202,18 +202,20 @@ export class MonthlyPageComponent {
     const withPlate = this.editHasPlate();
     const plate = withPlate ? cleanPlate(this.editForm.plate) : null;
     if (!this.editForm.customerName.trim()) { this.toast.err('Ingrese el nombre del cliente'); return; }
+    if (this.editForm.customerPhone.trim() && !validPhone(this.editForm.customerPhone)) { this.toast.err('Ingrese un celular válido'); return; }
     if (withPlate && (!plate || plate.length < 5)) { this.toast.err('Ingrese una placa válida'); return; }
     if (!withPlate && this.editForm.customerDocument.replace(/[^0-9A-Za-z]/g, '').length < 5) { this.toast.err('Ingrese la cédula del cliente'); return; }
     if (!(Number(this.editForm.amount) >= 0)) { this.toast.err('Ingrese el valor mensual'); return; }
     this.saving.set(true);
-    this.http.put<MonthlySubscription>(`${API.operation}/monthly-subscriptions/${item.uuid}`, {
+    const customer = {
       customerName: this.editForm.customerName.trim(),
       customerDocument: this.editForm.customerDocument.trim(),
-      customerPhone: this.editForm.customerPhone.trim(),
-      plate,
-      vehicleType: this.editForm.vehicleType,
-      amount: Number(this.editForm.amount)
-    }, tenantHeaders(this.tenantId)).subscribe({
+      customerPhone: this.editForm.customerPhone.trim()
+    };
+    // Un cajero solo corrige los datos personales; placa, tipo y valor son del propietario o administrador.
+    const url = `${API.operation}/monthly-subscriptions/${item.uuid}${this.canManage ? '' : '/customer'}`;
+    const body = this.canManage ? { ...customer, plate, vehicleType: this.editForm.vehicleType, amount: Number(this.editForm.amount) } : customer;
+    this.http.put<MonthlySubscription>(url, body, tenantHeaders(this.tenantId)).subscribe({
       next: updated => {
         this.context.replaceSubscription(updated);
         this.toast.ok(`Mensualidad de ${vehicleIdLabel(updated.plate, updated.customerDocument)} actualizada`);

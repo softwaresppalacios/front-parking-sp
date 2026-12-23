@@ -104,6 +104,11 @@ export class AuthService {
     );
   }
 
+  /** Elimina la cuenta del usuario y sus parqueaderos. Se confirma con la contraseña o con un token nuevo de Google. */
+  deleteAccount(confirmation: { password?: string; googleCredential?: string }): Observable<void> {
+    return this.http.post<void>(`${API.tenant}/auth/delete-account`, confirmation).pipe(tap(() => this.clear()));
+  }
+
   /** Cierra la sesion en el servidor, que tambien borra la cookie. */
   logout(): void {
     const hadSession = !!this.session();

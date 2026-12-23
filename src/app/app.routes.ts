@@ -3,6 +3,7 @@ import { authGuard, guestGuard, manageGuard, platformAdminGuard, sessionGuard, t
 import { ForgotPasswordPageComponent } from './features/auth/forgot-password/forgot-password-page.component';
 import { ResetPasswordPageComponent } from './features/auth/reset-password/reset-password-page.component';
 import { ChangePasswordPageComponent } from './features/auth/change-password/change-password-page.component';
+import { DeleteAccountPageComponent } from './features/auth/delete-account/delete-account-page.component';
 import { LoginPageComponent } from './features/auth/login/login-page.component';
 import { RegisterPageComponent } from './features/auth/register/register-page.component';
 import { CashPageComponent } from './features/cash/pages/cash-page.component';
@@ -29,6 +30,8 @@ export const routes: Routes = [
   // Sin guard: el enlace del correo debe abrir aunque haya una sesion guardada en este navegador.
   { path: 'restablecer-clave', component: ResetPasswordPageComponent },
   { path: 'cambiar-clave', component: ChangePasswordPageComponent, canActivate: [sessionGuard] },
+  // Publica: es el enlace de eliminacion de cuenta que se registra en Google Play Console.
+  { path: 'eliminar-cuenta', component: DeleteAccountPageComponent },
   { path: 'parkings', component: TenantBoardComponent, canActivate: [authGuard] },
   { path: 'admin', component: AdminPageComponent, canActivate: [platformAdminGuard] },
   // Retorno de SP-Pagos despues de pagar una recarga (SP_PAGOS_RETURN_URL).

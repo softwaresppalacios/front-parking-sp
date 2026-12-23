@@ -21,6 +21,7 @@
         <div class="fg"><label class="fl" for="tAddress">Dirección sede principal</label><input class="fi" id="tAddress" name="address" [(ngModel)]="newBranchAddress" placeholder="Cll 25 #18-40, Pasto"></div>
         <button class="btn-primary" type="submit" [disabled]="creating()">+ Crear parqueadero</button>
       </div>
+      <div class="form-hint" style="margin-top:8px">Las entradas de cortesía se entregan una sola vez por cuenta, con tu primer parqueadero. Los siguientes empiezan sin saldo y necesitan una recarga.</div>
     </form>
 
     <div class="card" *ngIf="!auth.tenants().length">
@@ -39,5 +40,6 @@
         <code>{{ tenant.uuid }}</code>
       </button>
     </div>
+    <div class="lg-foot" *ngIf="!auth.isPlatformAdmin()"><a routerLink="/eliminar-cuenta">Eliminar mi cuenta</a></div>
   </div>
 </main>

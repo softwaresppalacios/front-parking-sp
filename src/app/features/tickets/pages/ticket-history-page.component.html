@@ -1,3 +1,4 @@
+<driver-edit-dialog *ngIf="editing() as ticket" [ticket]="ticket" [tenantId]="tenantId" (saved)="onDriverSaved($event)" (closed)="editing.set(null)"></driver-edit-dialog>
 <div class="view">
   <form class="rc-filter" (ngSubmit)="load()">
     <div class="fg"><label class="fl" for="hFrom">Entrada desde</label><input type="date" class="fi" id="hFrom" name="from" [(ngModel)]="range.from"></div>
@@ -99,11 +100,13 @@
                     <div class="calc-row plain"><span>Lugar</span><span>{{ ticket.spaceCode || 'Sin asignar' }}</span></div>
                     <div class="calc-row plain"><span>Llaves / cascos</span><span>{{ resources(ticket) }}</span></div>
                     <div class="calc-row plain"><span>Conductor</span><span>{{ ticket.driverName || '—' }}{{ ticket.driverDocument ? ' · CC ' + ticket.driverDocument : '' }}</span></div>
+                    <div class="calc-row plain"><span>Celular</span><span>{{ ticket.driverPhone || '—' }}</span></div>
                     <div class="calc-row plain"><span>Cobro</span><span>{{ value(ticket) }}{{ ticket.paymentMethod ? ' · ' + methodMeta(ticket.paymentMethod).label : '' }}</span></div>
                   </div>
                 </div>
                 <div class="cli-actions">
                   <button type="button" class="btn btn-ghost sm" (click)="reprint(ticket)"><sp-icon name="printer"></sp-icon> Reimprimir ticket</button>
+                  <button type="button" class="btn btn-ghost sm" *ngIf="ticket.status === 'ACTIVE'" (click)="editing.set(ticket)"><sp-icon name="pencil"></sp-icon> Editar datos del dueño</button>
                   <button type="button" class="btn btn-g sm" *ngIf="ticket.status === 'ACTIVE'" (click)="goToExit(ticket)"><sp-icon name="square-rounded-arrow-up"></sp-icon> Registrar salida</button>
                 </div>
               </td>

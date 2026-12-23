@@ -48,6 +48,14 @@
           <ng-container *ngIf="helmets(ticket).length"><sp-icon name="helmet"></sp-icon> {{ helmets(ticket).length > 1 ? 'Casilleros casco' : 'Casillero casco' }}: <span class="amber">{{ helmets(ticket).join(', ') }}</span> &nbsp;·&nbsp; </ng-container>
           <sp-icon name="map-pin"></sp-icon> Slot: <span class="red">{{ ticket.spaceCode || 'Sin asignar' }}</span>
         </div>
+        <div class="info-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+          <div style="min-width:0">
+            <div class="info-lbl">Dueño</div>
+            <div style="font-weight:600;overflow-wrap:anywhere">{{ ticket.driverName || 'Sin nombre' }}</div>
+            <div class="cli-meta"><span><sp-icon name="device-mobile"></sp-icon> {{ ticket.driverPhone || 'Sin celular' }}</span><span><sp-icon name="id"></sp-icon> {{ ticket.driverDocument || 'Sin cédula' }}</span></div>
+          </div>
+          <button type="button" class="btn btn-ghost sm" (click)="editingDriver.set(true)" [disabled]="paying()"><sp-icon name="pencil"></sp-icon> Editar datos</button>
+        </div>
         <div class="pay-calc">
           <ng-container *ngIf="!ticket.monthlySubscription; else monthlyCalc">
             <div class="calc-row"><span>Tarifa</span><span>{{ rateText() }}</span></div>
@@ -108,6 +116,8 @@
       </div>
     </div>
   </div>
+
+  <driver-edit-dialog *ngIf="editingDriver() && found() as ticket" [ticket]="ticket" [tenantId]="tenantId" (saved)="onDriverSaved($event)" (closed)="editingDriver.set(false)"></driver-edit-dialog>
 
   <ng-template #emptyState>
     <ng-container *ngIf="!matches().length">

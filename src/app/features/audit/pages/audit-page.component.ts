@@ -16,6 +16,7 @@ type Filters = { from: string; to: string; action: string; actor: string; q: str
 export const AUDIT_ACTIONS: Record<string, { label: string; cls: string }> = {
   CHECK_IN: { label: 'Entrada', cls: 'green' },
   CHECK_OUT: { label: 'Salida', cls: 'blue' },
+  TICKET_UPDATE: { label: 'Datos del dueño editados', cls: 'amber' },
   MONTHLY_CREATE: { label: 'Mensualidad creada', cls: 'green' },
   MONTHLY_UPDATE: { label: 'Mensualidad editada', cls: 'amber' },
   MONTHLY_RENEW: { label: 'Mensualidad renovada', cls: 'green' },

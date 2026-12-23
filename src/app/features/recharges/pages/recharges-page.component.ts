@@ -158,7 +158,7 @@ export class RechargesPageComponent {
         writeStorage(LAST_CHECKOUT_KEY, { reference: result.reference!, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
         this.started.set({ reference: result.reference!, checkoutUrl: result.checkoutUrl, itemName: result.movement.itemName || recharge.name, amount: Number(result.movement.amount) || 0 });
         this.toast.info('Te llevamos a SP-Pagos para completar el pago...', 'credit-card');
-        window.location.href = result.checkoutUrl;
+        this.redirectToCheckout(result.checkoutUrl);
       },
       error: err => {
         this.fail(err, 'No se pudo iniciar el pago');
@@ -180,7 +180,7 @@ export class RechargesPageComponent {
   continuePayment(m: SubscriptionMovement) {
     if (!m.checkoutUrl || !m.checkoutReference) return;
     writeStorage(LAST_CHECKOUT_KEY, { reference: m.checkoutReference, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
-    window.location.href = m.checkoutUrl;
+    this.redirectToCheckout(m.checkoutUrl);
   }
 
   /** Vuelve a SP-Pagos con el cobro que se creo desde el formulario. */
@@ -188,7 +188,25 @@ export class RechargesPageComponent {
     const started = this.started();
     if (!started?.checkoutUrl) return;
     writeStorage(LAST_CHECKOUT_KEY, { reference: started.reference, tenantId: this.tenantId, startedAt: new Date().toISOString() } satisfies LastCheckout);
-    window.location.href = started.checkoutUrl;
+    this.redirectToCheckout(started.checkoutUrl);
+  }
+
+  /** Redireccion directa por HTTPS al checkout alojado (sin popups ni postMessage entre dominios). */
+  private redirectToCheckout(url: string) {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      this.saving.set(false);
+      this.toast.err('El enlace de pago no es válido. Intenta de nuevo.');
+      return;
+    }
+    if (parsed.protocol !== 'https:') {
+      this.saving.set(false);
+      this.toast.err('El enlace de pago debe usar HTTPS.');
+      return;
+    }
+    window.location.href = parsed.toString();
   }
 
   /**

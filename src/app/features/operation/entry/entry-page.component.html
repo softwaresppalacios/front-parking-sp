@@ -1,3 +1,4 @@
+<driver-edit-dialog *ngIf="editingDriver() && lastTicket() as last" [ticket]="last.ticket" [tenantId]="tenantId" (saved)="onDriverSaved($event)" (closed)="editingDriver.set(false)"></driver-edit-dialog>
 <div class="view">
   <div class="g65">
     <div>
@@ -151,6 +152,8 @@
             {{ idOf(last.ticket) }}:
             {{ last.whatsapp?.sent ? '✓ ticket enviado por WhatsApp' : last.whatsapp ? '✕ no se envió — ' + (last.whatsapp.error || 'error desconocido') : (whatsappEnabled() ? 'no se envió (envío desactivado)' : 'no se envió (envío en pausa)') }}
           </div>
+          <div class="form-hint" style="margin-top:4px">Celular: {{ last.phone || '—' }}</div>
+          <button type="button" class="btn btn-ghost" style="width:100%;margin:6px 0" (click)="editingDriver.set(true)" [disabled]="resending()"><sp-icon name="pencil"></sp-icon> Corregir celular o datos del dueño</button>
           <button type="button" class="btn btn-g btn-wa" *ngIf="whatsappEnabled()" (click)="resendWhatsapp()" [disabled]="resending()">
             <sp-icon name="brand-whatsapp"></sp-icon> {{ resending() ? 'Enviando...' : (last.whatsapp?.sent ? 'Reenviar' : 'Enviar') + ' ticket de ' + idOf(last.ticket) }}
           </button>

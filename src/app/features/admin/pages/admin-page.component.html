@@ -17,7 +17,7 @@
       <button type="button" class="tab" [class.active]="tab() === 'parqueaderos'" (click)="tab.set('parqueaderos')">Parqueaderos <span class="count">{{ tenants().length }}</span></button>
       <button type="button" class="tab" [class.active]="tab() === 'recargas'" (click)="tab.set('recargas')">Recargas <span class="count">{{ recharges().length }}</span></button>
       <button type="button" class="tab" [class.active]="tab() === 'codigos'" (click)="tab.set('codigos')">Códigos <span class="count">{{ codes().length }}</span></button>
-      <button type="button" class="tab" [class.active]="tab() === 'valores'" (click)="tab.set('valores')">Valores</button>
+      <button type="button" class="tab" [class.active]="tab() === 'valores'" (click)="tab.set('valores')">Valores y cortesía</button>
     </nav>
 
     <div class="card loading-note" *ngIf="loading()">Cargando información de la plataforma...</div>
@@ -176,12 +176,12 @@
           </div>
           <div class="admin-setting">
             <div>
-              <label class="fl" for="sWelcome">Entradas de bienvenida</label>
-              <div class="form-hint">Saldo de regalo con el que arranca un parqueadero nuevo (0 = sin regalo).</div>
+              <label class="fl" for="sWelcome">Entradas de cortesía por bienvenida</label>
+              <div class="form-hint">Se entregan una sola vez por cuenta, con el primer parqueadero que crea; los demás empiezan sin saldo. El cambio aplica a las cuentas nuevas (0 = sin cortesía).</div>
             </div>
             <div class="admin-setting-input">
               <input class="fi" id="sWelcome" name="sWelcome" type="number" min="0" [(ngModel)]="settingsForm.welcomeEntries">
-              <span>entradas</span>
+              <span>entradas / cuenta</span>
             </div>
           </div>
           <div class="admin-setting">
@@ -281,7 +281,7 @@
         </div>
         <div class="admin-muted">Propietario: {{ d.tenant.ownerName || '—' }} · {{ d.tenant.ownerEmail || 'sin correo' }}<span *ngIf="d.tenant.ownerPhone"> · {{ d.tenant.ownerPhone }}</span></div>
         <div class="admin-muted">Consumo: {{ entries(d.account?.entriesUsed ?? 0) }} de vehículos · {{ d.account?.monthlyMonthsCharged ?? 0 }} meses de mensualidad</div>
-        <div class="form-hint" *ngIf="!d.account">Aún no ha entrado a la app desde que existe el modelo de recargas: recibe sus entradas de bienvenida al entrar o al guardar/asignar algo aquí.</div>
+        <div class="form-hint" *ngIf="!d.account">Aún no ha entrado a la app desde que existe el modelo de recargas: si es el primer parqueadero de su cuenta, recibe sus entradas de cortesía al entrar o al guardar/asignar algo aquí.</div>
       </div>
 
       <form *ngIf="accountForm() as f" (ngSubmit)="saveAccount()">

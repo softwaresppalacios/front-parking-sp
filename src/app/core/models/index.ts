@@ -39,6 +39,7 @@ export type Ticket = {
   code?: string;
   driverName?: string | null;
   driverDocument?: string | null;
+  driverPhone?: string | null;
   /** Descuento en pesos aplicado al cobrar la salida (amountDue ya lo tiene restado). */
   discountAmount?: number | null;
   discountReason?: string | null;

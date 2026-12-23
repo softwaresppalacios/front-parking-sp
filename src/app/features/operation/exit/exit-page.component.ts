@@ -11,13 +11,14 @@ import { ToastService } from '../../../core/ui/toast.service';
 import {
   apiErrorMessage, cleanPlate, dateKey, shortDate, estimateCharge, helmetLockersOf, displayPlate, durationText, formatPlate, hhmm, minutesBetween, money, paymentMethodMeta, tenantHeaders, tenantIdFromRoute, vehicleIdLabel, vehicleMeta
 } from '../../../core/utils';
+import { DriverEditDialogComponent } from '../../../shared/components/driver-edit/driver-edit-dialog.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { MoneyInputDirective } from '../../../shared/directives/money-input.directive';
 
 @Component({
   selector: 'exit-page',
   standalone: true,
-  imports: [MoneyInputDirective, IconComponent, CommonModule, FormsModule],
+  imports: [DriverEditDialogComponent, MoneyInputDirective, IconComponent, CommonModule, FormsModule],
   templateUrl: './exit-page.component.html'
 })
 export class ExitPageComponent {
@@ -37,6 +38,8 @@ export class ExitPageComponent {
   /** Comprobante del pago en linea (opcional). */
   onlineReference = '';
   found = signal<Ticket | null>(null);
+  /** Editando nombre, cédula o celular del dueño. */
+  editingDriver = signal(false);
   total = signal(0);
   /** Descuento de monto exacto en pesos (no porcentaje). El servidor valida que no supere el total. */
   discount = signal(0);
@@ -239,6 +242,14 @@ export class ExitPageComponent {
     }
     this.paying.set(true);
     this.checkOut(ticket);
+  }
+
+  /** Aplica los datos corregidos sin volver a calcular el cobro ni perder el descuento escrito. */
+  onDriverSaved(ticket: Ticket) {
+    this.editingDriver.set(false);
+    this.found.set(ticket);
+    this.activeTickets.update(items => items.map(item => item.uuid === ticket.uuid ? ticket : item));
+    if (!ticket.plate) this.search = ticket.driverDocument || '';
   }
 
   /** Reimprime el ticket de entrada (por ejemplo, si el conductor lo perdio). */

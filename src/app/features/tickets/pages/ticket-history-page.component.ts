@@ -13,6 +13,7 @@ import { vehicleIdLabel,
   minutesBetween, money, paymentMethodMeta, shortDate, tenantHeaders, tenantIdFromRoute, vehicleMeta
 } from '../../../core/utils';
 import { downloadExcel } from '../../../core/utils/excel';
+import { DriverEditDialogComponent } from '../../../shared/components/driver-edit/driver-edit-dialog.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 type Range = { from: string; to: string };
@@ -26,7 +27,7 @@ const WEEK_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 @Component({
   selector: 'ticket-history-page',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule],
+  imports: [DriverEditDialogComponent, IconComponent, CommonModule, FormsModule],
   templateUrl: './ticket-history-page.component.html'
 })
 export class TicketHistoryPageComponent {
@@ -46,6 +47,8 @@ export class TicketHistoryPageComponent {
   error = signal('');
   now = signal(new Date());
   selected = signal<Ticket | null>(null);
+  /** Ticket (adentro) al que se le editan los datos del dueño. */
+  editing = signal<Ticket | null>(null);
 
   // Filtros sobre lo ya cargado: responden al instante.
   plate = signal('');
@@ -141,6 +144,11 @@ export class TicketHistoryPageComponent {
     this.selected.set(this.selected()?.uuid === ticket.uuid ? null : ticket);
   }
 
+  onDriverSaved(ticket: Ticket) {
+    this.editing.set(null);
+    this.tickets.update(items => items.map(item => item.uuid === ticket.uuid ? ticket : item));
+  }
+
   reprint(ticket: Ticket) {
     this.printer.print(ticket, { reprint: true });
   }
@@ -155,14 +163,14 @@ export class TicketHistoryPageComponent {
     if (!tickets.length) { this.toast.err('No hay tickets para exportar'); return; }
     const range = this.loadedRange();
     downloadExcel(`tickets_${range.from}_${range.to}`, [
-      ['Ticket', 'Placa', 'Tipo', 'Modalidad', 'Fecha entrada', 'Hora entrada', 'Fecha salida', 'Hora salida', 'Tiempo', 'Lugar', 'Llaves', 'Cascos', 'Conductor', 'Cédula', 'Valor', 'Pago', 'Estado'],
+      ['Ticket', 'Placa', 'Tipo', 'Modalidad', 'Fecha entrada', 'Hora entrada', 'Fecha salida', 'Hora salida', 'Tiempo', 'Lugar', 'Llaves', 'Cascos', 'Conductor', 'Cédula', 'Celular', 'Valor', 'Pago', 'Estado'],
       ...tickets.map(ticket => [
         ticket.code || '', ticket.plate ? displayPlate(ticket.plate) : 'Sin placa', vehicleMeta(ticket.vehicleType).label,
         ticket.monthlySubscription ? 'Mensualidad' : 'Por tiempo',
         dateKey(ticket.checkedInAt), hhmm(ticket.checkedInAt),
         ticket.checkedOutAt ? dateKey(ticket.checkedOutAt) : '', ticket.checkedOutAt ? hhmm(ticket.checkedOutAt) : '',
         this.stay(ticket), ticket.spaceCode || '', ticket.keySlotCode || '', helmetLockersOf(ticket).join(' '),
-        ticket.driverName || '', ticket.driverDocument || '',
+        ticket.driverName || '', ticket.driverDocument || '', ticket.driverPhone || '',
         ticket.checkedOutAt && !ticket.monthlySubscription ? Number(ticket.amountDue || 0) : '',
         ticket.paymentMethod ? paymentMethodMeta(ticket.paymentMethod).label : '',
         ticket.status === 'ACTIVE' ? 'Adentro' : 'Salió'

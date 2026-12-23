@@ -41,7 +41,7 @@
           </ng-container>
           <div class="cli-actions" *ngIf="statusOf(item) !== 'CANCELLED'">
             <button type="button" class="btn btn-g sm" (click)="openRenew(item)"><sp-icon name="refresh"></sp-icon> Renovar</button>
-            <button type="button" class="btn btn-ghost sm" *ngIf="canManage" (click)="openEdit(item)"><sp-icon name="pencil"></sp-icon> Editar</button>
+            <button type="button" class="btn btn-ghost sm" (click)="openEdit(item)"><sp-icon name="pencil"></sp-icon> Editar datos</button>
             <button type="button" class="btn btn-ghost sm" *ngIf="item.customerPhone && days(item) <= 10" (click)="remind(item)" [disabled]="reminding() === item.uuid"><sp-icon name="brand-whatsapp"></sp-icon> {{ reminding() === item.uuid ? 'Enviando...' : 'Recordar' }}</button>
             <button type="button" class="btn btn-ghost sm" style="color:var(--red)" *ngIf="canManage" (click)="openCancel(item)"><sp-icon name="x"></sp-icon> Cancelar</button>
           </div>
@@ -149,15 +149,18 @@
     <div class="modal-title">Editar mensualidad — {{ idOf(item) }}</div>
     <div style="display:grid;gap:12px">
       <div class="form-grid-2">
-        <div class="fg"><label class="fl" for="eName">Nombre <span>*</span></label><input class="fi" id="eName" name="name" [(ngModel)]="editForm.customerName"></div>
-        <div class="fg"><label class="fl" for="eDoc">Cédula <span *ngIf="!editHasPlate()">*</span></label><input class="fi" id="eDoc" name="doc" [(ngModel)]="editForm.customerDocument"></div>
+        <div class="fg"><label class="fl" for="eName">Nombre <span>*</span></label><input class="fi" id="eName" name="name" maxlength="120" [(ngModel)]="editForm.customerName"></div>
+        <div class="fg"><label class="fl" for="eDoc">Cédula <span *ngIf="!editHasPlate()">*</span></label><input class="fi" id="eDoc" name="doc" maxlength="20" [disabled]="!canManage && !item.plate" [(ngModel)]="editForm.customerDocument"></div>
       </div>
       <div class="form-grid-2">
-        <div class="fg"><label class="fl" for="ePhone">Celular</label><input class="fi" id="ePhone" name="phone" inputmode="tel" [(ngModel)]="editForm.customerPhone"></div>
+        <div class="fg"><label class="fl" for="ePhone">Celular</label><input class="fi" id="ePhone" name="phone" maxlength="20" inputmode="tel" [(ngModel)]="editForm.customerPhone"></div>
+        <ng-container *ngIf="canManage">
         <div class="fg" *ngIf="editHasPlate(); else eNoPlate"><label class="fl" for="ePlate">Placa <span>*</span></label><input class="fi" id="ePlate" name="plate" style="text-transform:uppercase" maxlength="8" [ngModel]="editForm.plate" (ngModelChange)="onEditPlateChange($event)"></div>
         <ng-template #eNoPlate><div class="fg"><label class="fl">Placa</label><div class="form-hint">Sin placa: se identifica por la cédula.</div></div></ng-template>
+        </ng-container>
       </div>
-      <div class="form-grid-2">
+      <div class="form-hint" *ngIf="!canManage">{{ item.plate ? 'La placa, el tipo y el valor' : 'La cédula (identifica esta mensualidad sin placa), el tipo y el valor' }} solo los cambia el propietario o un administrador.</div>
+      <div class="form-grid-2" *ngIf="canManage">
         <div class="fg"><label class="fl" for="eType">Tipo <span>*</span></label>
           <select class="fs" id="eType" name="type" [(ngModel)]="editForm.vehicleType">
             <option *ngFor="let type of vehicleTypes" [value]="type">{{ meta(type).short }}</option>
@@ -165,7 +168,7 @@
         </div>
         <div class="fg"><label class="fl" for="eAmount">Valor mensual <span>*</span></label><input class="fi" id="eAmount" spMoney name="amount" [(ngModel)]="editForm.amount"></div>
       </div>
-      <div class="form-hint">Vigencia actual: {{ shortDate(item.startsAt) }} al {{ shortDate(item.expiresAt) }}. El valor mensual nuevo aplica a las próximas renovaciones; lo ya cobrado no cambia.</div>
+      <div class="form-hint" *ngIf="canManage">Vigencia actual: {{ shortDate(item.startsAt) }} al {{ shortDate(item.expiresAt) }}. El valor mensual nuevo aplica a las próximas renovaciones; lo ya cobrado no cambia.</div>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="closeModal()">Cancelar</button>

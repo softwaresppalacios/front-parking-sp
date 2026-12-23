@@ -12,12 +12,13 @@ import { ToastService } from '../../../core/ui/toast.service';
 import {
   apiErrorMessage, VEHICLE_TYPES, cleanPlate, displayPlate, formatPlate, requiresPlate, vehicleIdLabel, hhmm, shortDate, tenantHeaders, tenantIdFromRoute, usesCompactSpace, usesKeySlot, maxHelmetsFor, vehicleMeta, whatsappUrl
 } from '../../../core/utils';
+import { DriverEditDialogComponent } from '../../../shared/components/driver-edit/driver-edit-dialog.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'entry-page',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule, RouterLink],
+  imports: [DriverEditDialogComponent, IconComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './entry-page.component.html'
 })
 export class EntryPageComponent {
@@ -51,6 +52,8 @@ export class EntryPageComponent {
 
   board = signal<ResourceBoard | null>(null);
   saving = signal(false);
+  /** Editando los datos del dueño de la última entrada. */
+  editingDriver = signal(false);
   lastTicket = signal<{ ticket: Ticket; phone: string; whatsapp: WhatsappStatus | null } | null>(null);
   resending = signal(false);
   /** false cuando el servidor tiene el envio en pausa (WHATSAPP_ENABLED=false). */
@@ -300,6 +303,15 @@ export class EntryPageComponent {
   printLast() {
     const last = this.lastTicket();
     if (last) this.printer.print(last.ticket);
+  }
+
+  onDriverSaved(ticket: Ticket) {
+    this.editingDriver.set(false);
+    const last = this.lastTicket();
+    if (last?.ticket.uuid !== ticket.uuid) return;
+    const phone = ticket.driverPhone || '';
+    // Con otro celular el envío anterior ya no cuenta: se ofrece enviar el ticket al nuevo.
+    this.lastTicket.set({ ticket, phone, whatsapp: phone === last.phone ? last.whatsapp : null });
   }
 
   onAutoPrintChange(value: boolean) {

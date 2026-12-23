@@ -255,7 +255,7 @@ export class AdminPageComponent {
   saveSettings() {
     const f = this.settingsForm;
     if (f.monthlyCostEntries == null || f.monthlyCostEntries < 0) { this.toast.err('Ingresa cuántas entradas descuenta cada mes de mensualidad'); return; }
-    if (f.welcomeEntries == null || f.welcomeEntries < 0) { this.toast.err('Ingresa las entradas de bienvenida (0 si no hay)'); return; }
+    if (f.welcomeEntries == null || f.welcomeEntries < 0) { this.toast.err('Ingresa las entradas de cortesía por bienvenida (0 si no hay)'); return; }
     if (f.lowBalanceThreshold == null || f.lowBalanceThreshold < 0) { this.toast.err('Ingresa el aviso de saldo bajo'); return; }
     this.save(this.http.put<SubscriptionSettings>(`${ADMIN}/settings`, f), saved => {
       this.setSettings(saved);
