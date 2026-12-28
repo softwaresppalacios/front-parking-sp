@@ -17,6 +17,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
       <div class="lg-glow b"></div>
       <form class="lg-card" (ngSubmit)="send()" novalidate>
         <div class="lg-logo" style="margin-bottom:22px">
+          <img src="/img/application/logo-parking.png" alt="SP Parqueaderos" class="lg-logo-img">
           <div class="lg-brand">SP <span>PARQUEADEROS</span></div>
           <div class="lg-sub">SISTEMA DE GESTIÓN PROFESIONAL</div>
         </div>

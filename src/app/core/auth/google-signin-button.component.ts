@@ -48,19 +48,24 @@ export function googleProfileHint(credential: string): GoogleProfileHint {
     @if (failed()) { <div class="g-btn-error">No se pudo cargar el inicio de sesión con Google.</div> }
   `,
   styles: [`
-    :host { display: block; }
-    .g-btn-host { display: flex; justify-content: center; min-height: 44px; }
+    :host { display: block; width: 100%; max-width: 100%; }
+    .g-btn-host { display: flex; justify-content: center; min-height: 44px; width: 100%; max-width: 100%; overflow: hidden; }
     .g-btn-error { font-size: 12px; color: #94A3B8; text-align: center; }
   `]
 })
 export class GoogleSigninButtonComponent implements AfterViewInit, OnDestroy {
   /** signin_with: "Iniciar sesión con Google"; signup_with: "Registrarse con Google"; continue_with: "Continuar con Google". */
   @Input() text: 'signin_with' | 'signup_with' | 'continue_with' = 'continue_with';
+  @Input() shape: 'pill' | 'rectangular' = 'pill';
+  @Input() logoAlignment: 'left' | 'center' = 'left';
   @Output() credential = new EventEmitter<string>();
   @ViewChild('host', { static: true }) host!: ElementRef<HTMLDivElement>;
 
   private zone = inject(NgZone);
   private destroyed = false;
+  private resizeObserver?: ResizeObserver;
+  private resizeTimer?: number;
+  private lastWidth = 0;
   failed = signal(false);
 
   ngAfterViewInit() {
@@ -78,14 +83,34 @@ export class GoogleSigninButtonComponent implements AfterViewInit, OnDestroy {
         auto_select: false,
         cancel_on_tap_outside: true
       });
-      const width = Math.min(400, Math.max(220, Math.floor(this.host.nativeElement.offsetWidth || 320)));
-      google.accounts.id.renderButton(this.host.nativeElement, {
-        type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: this.text, logo_alignment: 'left', locale: 'es', width
-      });
+      this.renderForCurrentWidth();
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          window.clearTimeout(this.resizeTimer);
+          this.resizeTimer = window.setTimeout(() => this.renderForCurrentWidth(), 120);
+        });
+        this.resizeObserver.observe(this.host.nativeElement);
+      }
     }).catch(() => this.failed.set(true));
+  }
+
+  private renderForCurrentWidth() {
+    if (this.destroyed) return;
+    const google = (window as any).google;
+    if (!google?.accounts?.id) return;
+    const available = Math.floor(this.host.nativeElement.getBoundingClientRect().width || this.host.nativeElement.offsetWidth || 280);
+    const width = Math.min(400, Math.max(200, available));
+    if (Math.abs(width - this.lastWidth) < 4) return;
+    this.lastWidth = width;
+    this.host.nativeElement.innerHTML = '';
+    google.accounts.id.renderButton(this.host.nativeElement, {
+      type: 'standard', theme: 'outline', size: 'large', shape: this.shape, text: this.text, logo_alignment: this.logoAlignment, locale: 'es', width
+    });
   }
 
   ngOnDestroy() {
     this.destroyed = true;
+    window.clearTimeout(this.resizeTimer);
+    this.resizeObserver?.disconnect();
   }
 }
