@@ -13,7 +13,8 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
   selector: 'login-page',
   standalone: true,
   imports: [IconComponent, CommonModule, FormsModule, RouterLink, GoogleSigninButtonComponent],
-  templateUrl: './login-page.component.html'
+  templateUrl: './login-page.component.html',
+  styleUrl: './login-page.component.css'
 })
 export class LoginPageComponent {
   private http = inject(HttpClient);
@@ -23,6 +24,7 @@ export class LoginPageComponent {
   private toast = inject(ToastService);
   email = '';
   password = '';
+  rememberSession = false;
   error = signal('');
   loading = signal(false);
   leaving = signal(false);
@@ -30,6 +32,13 @@ export class LoginPageComponent {
   showPassword = signal(false);
 
   constructor() {
+    try {
+      const savedEmail = localStorage.getItem('sp_remember_email');
+      if (savedEmail) {
+        this.email = savedEmail;
+        this.rememberSession = true;
+      }
+    } catch { /* almacenamiento no disponible */ }
     // Cualquier respuesta HTTP (incluido 401 sin sesion) indica que el servidor esta en linea.
     this.http.get(`${API.tenant}/auth/me`).subscribe({ next: () => this.online.set(true), error: error => this.online.set(error.status !== 0) });
     if (this.route.snapshot.queryParamMap.get('expirada')) {
@@ -76,6 +85,10 @@ export class LoginPageComponent {
       return;
     }
     this.loading.set(true);
+    try {
+      if (this.rememberSession) localStorage.setItem('sp_remember_email', this.email.trim());
+      else localStorage.removeItem('sp_remember_email');
+    } catch { /* almacenamiento no disponible */ }
     this.auth.login(this.email, this.password).subscribe({
       next: session => this.enter(session),
       error: (err: HttpErrorResponse) => {

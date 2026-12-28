@@ -55,6 +55,7 @@ a{color:inherit;}
   box-shadow:0 20px 60px rgba(0,0,0,0.1);
 }
 .lg-logo{text-align:center;margin-bottom:30px;}
+.lg-logo-img{height:58px;width:auto;display:block;margin:0 auto 6px;}
 .lg-brand{font-family:var(--fh);font-size:28px;font-weight:800;letter-spacing:2px;color:#0F172A;margin-top:10px;}
 .lg-brand span{color:#DC2626;}
 .lg-sub{font-size:10px;color:#94A3B8;font-family:var(--fm);letter-spacing:3px;margin-top:4px;}
@@ -149,9 +150,9 @@ a{color:inherit;}
   box-shadow:2px 0 10px rgba(0,0,0,0.04);
 }
 .sb-logo{padding:16px 18px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
-.sb-logo-img{display:block;width:100%;height:auto;}
 .sb-icon{width:36px;height:36px;background:#DC2626;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .sb-icon svg{width:22px;height:22px;}
+.sb-logo-img{height:36px;width:auto;display:block;flex-shrink:0;}
 .sb-brand{font-family:var(--fh);font-size:18px;font-weight:800;letter-spacing:.5px;line-height:1.1;}
 .sb-brand span{color:#DC2626;}
 .sb-sub{font-size:9px;color:var(--text3);font-family:var(--fm);letter-spacing:1.5px;margin-top:2px;}
